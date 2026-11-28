@@ -85,8 +85,8 @@ const CONNECTIONS = [
   [0, 17], [17, 18], [18, 19], [19, 20], // Mínimo
 ];
 const SHORTCUTS = [
-  ["Enter", "Falar a frase e guardar no histórico"],
-  ["V", "Voz manual ou automática (fala após 5 s)"],
+  ["Enter", "Enviar a frase (lida em voz alta e guardada)"],
+  ["V", "Envio manual ou automático (após 5 s)"],
   ["+ / −", "Aumentar ou diminuir o limiar (5%)"],
   ["Espaço", "Inserir espaço entre palavras"],
   ["D / Backspace", "Apagar a última letra"],
@@ -107,6 +107,7 @@ const ICONS = {
   chat: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
   full: "M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5",
   close: "M6 6l12 12 M18 6 6 18",
+  send: "M22 2 11 13 M22 2l-7 20-4-9-9-4z",
 };
 const ICON_PATHS = Object.fromEntries(Object.entries(ICONS).map(([k, d]) => [k, new Path2D(d)]));
 
@@ -269,7 +270,7 @@ function setThreshold(v) { threshold = Math.min(0.95, Math.max(0.20, Math.round(
 
 function toggleHelp(open = !showHelp) { showHelp = open; }
 
-// Fala a frase, guarda no histórico e limpa (Enter, botão Falar ou modo automático)
+// Envia a frase: lê em voz alta para quem está ouvindo, guarda no histórico e limpa (Enter, botão Enviar ou modo automático)
 function speakAndClear() {
   const phrase = text.trim();
   if (!phrase) return;
@@ -430,7 +431,7 @@ function drawComposer(progress) {
     shown = fitTail(shown, 22, 520);
     areaW = Math.max(250, width(shown, 22) + width(candLetter, 22) + 4);
   }
-  const falarW = 14 + 18 + 7 + width("Falar", 15, true) + 14;
+  const falarW = 14 + 18 + 7 + width("Enviar", 15, true) + 14;
   const total = 18 + areaW + 10 + 3 * 34 + 2 * 6 + 8 + falarW + 7;
   const x1 = Math.round((W - total) / 2), y1 = H - 40 - 50, y2 = H - 40, ym = (y1 + y2) / 2;
   rrect(x1, y1, x1 + total, y2, 14, C.panel);
@@ -454,8 +455,8 @@ function drawComposer(progress) {
   }
   const fx = bx - 6 + 8;
   rrect(fx, y1 + 6, fx + falarW, y1 + 44, 10, C.accent);
-  icon("speaker", fx + 14, y1 + 16, 18, C.dark);
-  txt("Falar", fx + 14 + 18 + 7, ym, 15, C.dark, true);
+  icon("send", fx + 14, y1 + 16, 18, C.dark);
+  txt("Enviar", fx + 14 + 18 + 7, ym, 15, C.dark, true);
   regions.push(["speak", fx, y1 + 6, fx + falarW, y1 + 44]);
 
   // Sugestões do corretor, logo acima da frase: a primeira entra com Tab
@@ -505,8 +506,8 @@ function drawFooter() {
   chip("−", C.text, "thr-", true);
   chip(`limiar ${Math.round(threshold * 100)}%`);
   chip("+", C.text, "thr+", true);
-  if (autoSpeak) chip(`voz auto ${LEGEND_CLEAR_MS / 1000} s (V)`, C.accent, "voice");
-  else chip("voz manual (V)", C.soft, "voice");
+  if (autoSpeak) chip(`envio auto ${LEGEND_CLEAR_MS / 1000} s (V)`, C.accent, "voice");
+  else chip("envio manual (V)", C.soft, "voice");
   if (autocorrectOn) chip("corretor ligado (A)", C.accent, "autocorrect");
   else chip("corretor desligado (A)", C.soft, "autocorrect");
   const stats = `${fps.toFixed(0)} FPS · ${inferMs.toFixed(0)} ms · ${delegate}`;
@@ -517,7 +518,7 @@ function drawFooter() {
 
 function drawHelpModal() {
   ctx.fillStyle = "rgba(8,10,13,0.78)"; ctx.fillRect(0, 0, W, H);
-  const mw = 600, mh = 84 + SHORTCUTS.length * 32 + 44;
+  const mw = 640, mh = 84 + SHORTCUTS.length * 32 + 44;
   const x1 = (W - mw) / 2, y1 = (H - mh) / 2, x2 = x1 + mw, y2 = y1 + mh;
   rrect(x1 - 1, y1 - 1, x2 + 1, y2 + 1, 20, "rgba(255,255,255,0.10)");
   rrect(x1, y1, x2, y2, 20, C.modal);

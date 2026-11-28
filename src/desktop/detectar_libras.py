@@ -189,7 +189,7 @@ print("Janela redimensionável ativa. Arraste as bordas ou maximize a janela liv
 print("Pressione [H] na janela para abrir o Manual de Atalhos a qualquer momento.")
 print("Atalhos disponíveis na janela:")
 print("  [H]        : Abrir / Fechar Manual de Atalhos (Pop-up)")
-print("  [Enter]    : Falar a legenda acumulada (TTS) e limpar")
+print("  [Enter]    : Enviar a frase (o app lê em voz alta para quem ouve e guarda no histórico)")
 print("  [V]        : Alternar modo de voz (Manual [Enter] <-> Automático)")
 print("  [M]        : Trocar classificador (" + ", ".join(MODEL_NAMES[m] for m in available_models) + ")")
 print(f"Classificador ativo: {MODEL_NAMES[active_model]}")
@@ -238,7 +238,8 @@ def update_recognized_text(token, current_text, previous_seen, now_seconds, prev
     return current_text, normalized, previous_commit_time, False
 
 def speak_phrase():
-    """Fala a frase escrita, guarda no histórico e limpa a legenda (Enter, botão Falar ou modo automático)."""
+    """Envia a frase soletrada: lê em voz alta para quem ouve, guarda no histórico e limpa a legenda
+    (Enter, botão Enviar ou modo automático)."""
     global recognized_text, last_seen_token, last_legend_update_time, last_spoken_text
     phrase = recognized_text.strip()
     if not phrase:

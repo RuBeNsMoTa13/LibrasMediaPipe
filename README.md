@@ -244,8 +244,8 @@ As opções são `task`, `snn`, `rf` e `svm`. SNN, Random Forest e SVM usam os a
 | Tecla | O que faz |
 | :--- | :--- |
 | `M` | Troca o classificador (.task, SNN, RF, SVM) |
-| `Enter` | Fala a frase, guarda no histórico e limpa o texto |
-| `V` | Alterna a voz entre manual (`Enter`) e automática (após 5 s sem letras) |
+| `Enter` | Envia a frase: o app lê em voz alta para quem ouve, guarda no histórico e limpa o texto |
+| `V` | Alterna o envio entre manual (`Enter`) e automático (após 5 s sem letras) |
 | `+` / `=` e `-` / `_` | Aumenta ou diminui o limiar de confiança em 5% |
 | `Espaço` | Insere um espaço entre palavras |
 | `D` / `Backspace` | Apaga o último caractere |
@@ -261,8 +261,8 @@ As opções são `task`, `snn`, `rf` e `svm`. SNN, Random Forest e SVM usam os a
 * no canto de cima à esquerda, o cartão do sinal, com a letra, a confiança, o OK (ou "abaixo do limiar") e a barra de 1 s;
 * no canto de cima à direita, os botões do histórico, do manual de atalhos (`?`) e da tela cheia;
 * logo abaixo deles, o histórico das frases faladas, a mais nova em cima, cada uma com a hora e um botão de alto-falante para ouvir de novo; ele mostra 5 frases e rola com a roda do mouse;
-* embaixo, a frase sendo escrita, com os botões de espaço, apagar, limpar e Falar;
-* no rodapé, o modelo, o limiar (com os botões `−` e `+`), o modo de voz, o corretor e o FPS.
+* embaixo, a frase sendo escrita, com os botões de espaço, apagar, limpar e Enviar (o app lê a frase em voz alta para quem está ouvindo; nada é reconhecido pela voz, só pelo sinal da mão);
+* no rodapé, o modelo, o limiar (com os botões `−` e `+`), o modo de envio (manual ou automático), o corretor e o FPS.
 
 **Corretor automático.** Quando uma palavra termina (espaço), o app procura a palavra do português mais parecida numa lista de 30 mil palavras (`web/palavras_pt.txt`, tirada do FrequencyWords, licença CC BY-SA 4.0). Se a palavra escrita não existe, aparecem até 3 sugestões acima da frase, por exemplo `csaa → casa`, e ela só é trocada se a pessoa escolher uma (`Tab` para a primeira, `1`, `2`, `3` ou clique). A palavra anterior também conta: uma lista de pares comuns em conversa (`web/pares_pt.txt`, como "tudo bem" e "bom dia") faz "tudo bmel" sugerir "bem" antes de "mel". `Esc` ou o X ignoram a sugestão, e a tecla `A` (ou a etiqueta do rodapé) desliga o corretor. A comparação ignora acentos (`nao` → `não`) e considera que H, J, K, X e Z não podem ser soletrados, por isso `oje` vira `hoje`. O código fica em `src/desktop/corretor.py` e é o mesmo na versão web.
 

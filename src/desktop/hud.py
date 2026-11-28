@@ -58,8 +58,8 @@ def _font(size, bold=False):
 
 
 SHORTCUTS_DESKTOP = [
-    ("Enter", "Falar a frase e guardar no histórico"),
-    ("V", "Voz manual ou automática (fala após 5 s)"),
+    ("Enter", "Enviar a frase (lida em voz alta e guardada)"),
+    ("V", "Envio manual ou automático (após 5 s)"),
     ("M", "Trocar o modelo (.task, SNN, RF, SVM)"),
     ("+ / −", "Aumentar ou diminuir o limiar (5%)"),
     ("Espaço", "Inserir espaço entre palavras"),
@@ -159,6 +159,7 @@ ICONS = {
     "full": [("poly", [(4, 9), (4, 4), (9, 4)], False), ("poly", [(20, 9), (20, 4), (15, 4)], False),
              ("poly", [(4, 15), (4, 20), (9, 20)], False), ("poly", [(20, 15), (20, 20), (15, 20)], False)],
     "close": [("poly", [(6, 6), (18, 18)], False), ("poly", [(18, 6), (6, 18)], False)],
+    "send": [("poly", [(22, 2), (11, 13)], False), ("poly", [(22, 2), (15, 22), (11, 13), (2, 9)], True)],
 }
 
 
@@ -289,7 +290,7 @@ def draw_hud(frame, st: HudState, accent=ACCENT):
     else:
         shown = _fit_tail(shown, 22, 520)
         area_w = max(250, texts.width(shown, 22) + texts.width(cand, 22) + 4)
-    speak_label_w = texts.width("Falar", 15, True)
+    speak_label_w = texts.width("Enviar", 15, True)
     falar_w = 14 + 18 + 7 + speak_label_w + 14
     total = 18 + area_w + 10 + 3 * 34 + 2 * 6 + 8 + falar_w + 7
     x1 = int((W - total) / 2)
@@ -316,8 +317,8 @@ def draw_hud(frame, st: HudState, accent=ACCENT):
         bx += 34 + 6
     fx = bx - 6 + 8
     solids.append(lambda f: rrect(f, fx, y1 + 6, fx + falar_w, y1 + 44, 10, accent))
-    solids.append(lambda f: draw_icon(f, "speaker", fx + 14, y1 + 16, 18, DARK))
-    texts.add(fx + 14 + 18 + 7, ymid, "Falar", 15, DARK, True)
+    solids.append(lambda f: draw_icon(f, "send", fx + 14, y1 + 16, 18, DARK))
+    texts.add(fx + 14 + 18 + 7, ymid, "Enviar", 15, DARK, True)
     regions.append(("speak", (fx, y1 + 6, fx + falar_w, y1 + 44)))
 
     # --- Sugestões do corretor, logo acima da frase: a primeira entra com Tab ---
@@ -355,7 +356,7 @@ def draw_hud(frame, st: HudState, accent=ACCENT):
         solids.append(lambda f: draw_icon(f, "close", dx + 6, sy1 + 12, 16, TEXT))
         regions.append(("dismiss", (dx, sy1 + 6, dx + 28, sy2 - 6)))
 
-    # --- Rodapé: modelo, limiar, voz e desempenho ---
+    # --- Rodapé: modelo, limiar, envio, corretor e desempenho ---
     fy1, fy2 = H - 10 - 24, H - 10
     fmid = (fy1 + fy2) / 2
     x = MARGIN
@@ -374,9 +375,9 @@ def draw_hud(frame, st: HudState, accent=ACCENT):
     chip(f"limiar {thr}%")
     chip("+", TEXT, "thr+", True)
     if st.auto_speak:
-        chip(f"voz auto {st.auto_seconds} s (V)", accent, "voice")
+        chip(f"envio auto {st.auto_seconds} s (V)", accent, "voice")
     else:
-        chip("voz manual (V)", SOFT, "voice")
+        chip("envio manual (V)", SOFT, "voice")
     if st.autocorrect:
         chip("corretor ligado (A)", accent, "autocorrect")
     else:
@@ -402,7 +403,7 @@ def draw_help(frame, shortcuts, accent=ACCENT):
     dim = frame.copy()
     cv2.rectangle(dim, (0, 0), (W, H), (13, 10, 8), -1)
     cv2.addWeighted(dim, 0.78, frame, 0.22, 0, dst=frame)
-    mw = 600
+    mw = 640
     mh = 84 + len(shortcuts) * 32 + 44
     x1, y1 = (W - mw) // 2, (H - mh) // 2
     x2, y2 = x1 + mw, y1 + mh
