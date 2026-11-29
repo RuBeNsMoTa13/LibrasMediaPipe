@@ -57,7 +57,7 @@ O projeto possui dois ambientes de execução, com propósitos diferentes:
    * Um único arquivo HTML com JavaScript, sem servidor de aplicação. Ele usa a biblioteca JavaScript do MediaPipe (`@mediapipe/tasks-vision`), que roda no próprio navegador com WebAssembly. O vídeo nunca sai do computador de quem acessa.
    * Usa somente o `.task`. Random Forest, SVM e SNN existem apenas na versão em Python.
    * Tem os mesmos recursos de uso da versão local: limiar ajustável (50% por padrão), 1 s de letra estável com barra de progresso, 0,7 s entre letras e voz em português pela Web Speech API do navegador.
-   * Está publicado como Space estático do Hugging Face: <https://rubensmota13-librasmediapipe.static.hf.space>. O cabeçalho YAML do `README.md` configura esse Space (`sdk: static`, `app_file: web/index.html`) e não deve ser alterado.
+   * Está publicado como Space estático do Hugging Face: <https://rubensmota13-librasmediapipe.static.hf.space>. O cabeçalho YAML que configura esse Space (`sdk: static`, `app_file: web/index.html`) fica só no `README.md` do Hugging Face e precisa ser mantido lá; o do GitHub não tem esse cabeçalho.
    * No GitHub, o `.task` fica no Git LFS (aparece como um ponteiro pequeno). O Space precisa receber o arquivo real.
    * Histórico: a versão web anterior era uma interface Gradio (primeiro com o SDK Gradio do Hugging Face e, a partir de 26/05/2026, num container Docker), que mandava cada frame para o servidor e por isso atrasava. Ela foi removida do repositório.
 
@@ -70,7 +70,7 @@ O projeto possui dois ambientes de execução, com propósitos diferentes:
 ```
 LibrasMediaPipe/
 ├── GEMINI.md                           # Este guia para o assistente Gemini
-├── README.md                           # Apresentação do projeto; o cabeçalho YAML configura o Space (não alterar)
+├── README.md                           # Apresentação do projeto
 ├── requirements.txt                    # Dependências Python do projeto
 ├── .gitattributes                      # Git LFS para o .task (os .pkl e .pt ficam no git normal)
 ├── .gitignore

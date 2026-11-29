@@ -1,14 +1,4 @@
----
-title: LibrasMediaPipe
-emoji: 🐠
-colorFrom: yellow
-colorTo: purple
-sdk: static
-app_file: web/index.html
-pinned: false
----
-
-# LibrasMediaPipe 🤟🤖
+# TCC: Reconhecimento do Alfabeto Manual de Libras em Tempo Real 🤟🤖
 
 > **Trabalho de Conclusão de Curso (TCC) em Ciência de Dados e Inteligência Artificial**  
 > Reconhecimento em tempo real das letras do alfabeto manual da Língua Brasileira de Sinais (LIBRAS) pela webcam, usando o Google MediaPipe para encontrar a mão e quatro classificadores para dizer qual letra ela está fazendo.
@@ -140,7 +130,7 @@ RF, SVM e SNN são treinados por [`src/treino/treinar_modelos.py`](src/treino/tr
 
 ```
 LibrasMediaPipe/
-├── README.md                           # Este arquivo (o cabeçalho no topo configura o Space)
+├── README.md                           # Este arquivo
 ├── GEMINI.md                           # Diretrizes do projeto para o assistente Gemini
 ├── requirements.txt                    # Todas as dependências Python do projeto
 ├── .gitattributes                      # Coloca o .task no Git LFS
