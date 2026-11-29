@@ -18,6 +18,14 @@
   .stage video { display: none; }
   .stage:fullscreen { border-radius: 0; aspect-ratio: auto; }
   .stage:fullscreen canvas { object-fit: contain; }
+  /* Celular em pé: a tela do vídeo fica em pé (9:16) e ocupa a altura disponível */
+  @media (orientation: portrait) and (max-width: 900px) {
+    main { padding: 10px 8px 24px; }
+    h1 { font-size: 19px; }
+    .sub { font-size: 13px; margin-bottom: 10px; }
+    .stage { aspect-ratio: 9 / 16; width: auto; height: min(calc(100svh - 150px), calc((100vw - 16px) * 16 / 9)); margin: 0 auto; }
+    .hint { display: none; }
+  }
   .placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: #ddd; text-align: center; padding: 16px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
   button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--ink);
@@ -67,7 +75,15 @@ let history = [];                  // [{ text, hour }], a mais nova primeiro
 let histScroll = 0;
 
 // Tela em HD (1280x720), como a janela do desktop
-const W = 1280, H = 720, M = 14;
+// Paisagem: 1280x720, igual ao desktop. Celular em pé: 540x960, com o mesmo HUD rearranjado
+// (tamanho menor para os textos e botões ficarem maiores na tela do celular).
+let W = 1280, H = 720;
+const M = 14;
+const portraitQuery = window.matchMedia("(orientation: portrait) and (max-width: 900px)");
+function setLayout() { [W, H] = portraitQuery.matches ? [540, 960] : [1280, 720]; }
+setLayout();
+portraitQuery.addEventListener("change", setLayout);
+let crop = { sx: 0, sy: 0, sw: 1, sh: 1 }; // parte do quadro da câmera que aparece na tela (sem esticar)
 
 // Mesma paleta do desktop (hud.py)
 const C = {
@@ -98,15 +114,15 @@ const SHORTCUTS = [
   ["H / Esc", "Abrir ou fechar este manual"],
   ["Q", "Parar a câmera"],
 ];
-// Ícones (grade 24x24, os mesmos traços do desktop)
+// Ícones (grade 24x24, os mesmos caminhos do desktop em src/desktop/hud.py; estilo Lucide, licença ISC)
 const ICONS = {
-  speaker: "M11 5 6 9H3v6h3l5 4z M15.5 8.5a5 5 0 0 1 0 7 M18.5 5.5a9 9 0 0 1 0 13",
-  space: "M4 10v4h16v-4",
-  back: "M21 5H9l-6 7 6 7h12z M17 9l-5 6 M12 9l5 6",
-  trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13",
+  speaker: "M11 5 6 9H2.5v6H6l5 4z M15.5 8.5a5 5 0 0 1 0 7 M19 5a10 10 0 0 1 0 14",
+  space: "M3 13v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3",
+  back: "M20 5H9l-7 7 7 7h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z M18 9l-6 6 M12 9l6 6",
+  trash: "M3 6h18 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M10 11v6 M14 11v6",
   chat: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
-  full: "M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5",
-  close: "M6 6l12 12 M18 6 6 18",
+  full: "M8 3H5a2 2 0 0 0-2 2v3 M21 8V5a2 2 0 0 0-2-2h-3 M3 16v3a2 2 0 0 0 2 2h3 M16 21h3a2 2 0 0 0 2-2v-3",
+  close: "M18 6 6 18 M6 6l12 12",
 };
 const ICON_PATHS = Object.fromEntries(Object.entries(ICONS).map(([k, d]) => [k, new Path2D(d)]));
 
@@ -332,7 +348,7 @@ const width = (s, size, bold = false) => { ctx.font = font(size, bold); return c
 function rrect(x1, y1, x2, y2, r, color) {
   ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x1, y1, x2 - x1, y2 - y1, r); ctx.fill();
 }
-function icon(name, x, y, size, color, lineWidth = 2) {
+function icon(name, x, y, size, color, lineWidth = 1.6) {
   ctx.save();
   ctx.translate(x, y); ctx.scale(size / 24, size / 24);
   ctx.strokeStyle = color; ctx.lineWidth = lineWidth * 24 / size; ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -354,10 +370,12 @@ function drawHand(lm) {
   // Linhas claras e pontos na cor de destaque, como no desktop
   ctx.strokeStyle = "rgb(225,225,225)"; ctx.lineWidth = 2; ctx.lineCap = "round";
   ctx.beginPath();
-  for (const [a, b] of CONNECTIONS) { ctx.moveTo(lm[a].x * W, lm[a].y * H); ctx.lineTo(lm[b].x * W, lm[b].y * H); }
+  // pontos normalizados no quadro da câmera -> posição na tela, com o mesmo corte do vídeo
+  const pt = (p) => [(p.x * frameCanvas.width - crop.sx) / crop.sw * W, (p.y * frameCanvas.height - crop.sy) / crop.sh * H];
+  for (const [a, b] of CONNECTIONS) { ctx.moveTo(...pt(lm[a])); ctx.lineTo(...pt(lm[b])); }
   ctx.stroke();
   ctx.fillStyle = C.accent;
-  for (const p of lm) { ctx.beginPath(); ctx.arc(p.x * W, p.y * H, 5, 0, 2 * Math.PI); ctx.fill(); }
+  for (const p of lm) { ctx.beginPath(); ctx.arc(...pt(p), 5, 0, 2 * Math.PI); ctx.fill(); }
 }
 
 function drawSignalCard(gesture, progress, now) {
@@ -422,17 +440,18 @@ function drawHistory() {
   }
 }
 
-function drawComposer(progress) {
+function drawComposer(progress, lift = 0) {
   const candLetter = cand && !showHelp && cand.length === 1 ? cand : "";
   let shown = text;
-  let areaW = 250;
+  const minArea = Math.min(250, W - 2 * M - 250); // tela estreita: caixa de texto menor
+  let areaW = minArea;
   if (shown || candLetter) {
-    shown = fitTail(shown, 22, 520);
-    areaW = Math.max(250, width(shown, 22) + width(candLetter, 22) + 4);
+    shown = fitTail(shown, 22, Math.min(520, W - 2 * M - 260));
+    areaW = Math.max(minArea, width(shown, 22) + width(candLetter, 22) + 4);
   }
   const falarW = 14 + 18 + 7 + width("Falar", 15, true) + 14;
   const total = 18 + areaW + 10 + 3 * 34 + 2 * 6 + 8 + falarW + 7;
-  const x1 = Math.round((W - total) / 2), y1 = H - 40 - 50, y2 = H - 40, ym = (y1 + y2) / 2;
+  const x1 = Math.round((W - total) / 2), y1 = H - 40 - 50 - lift, y2 = H - 40 - lift, ym = (y1 + y2) / 2;
   rrect(x1, y1, x1 + total, y2, 14, C.panel);
   const tx = x1 + 18;
   if (!shown && !candLetter) txt("faça um sinal para escrever", tx, ym, 17, C.muted);
@@ -491,28 +510,42 @@ function drawComposer(progress) {
   }
 }
 
-function drawFooter() {
-  const y1 = H - 10 - 24, y2 = H - 10, ym = (y1 + y2) / 2;
-  let x = M;
-  const chip = (label, color = C.soft, region = null, bold = false) => {
-    const cw = width(label, 13, bold) + 20;
-    rrect(x, y1, x + cw, y2, 7, C.panel);
-    txt(label, x + 10, ym, 13, color, bold);
-    if (region) regions.push([region, x, y1, x + cw, y2]);
-    x += cw + 5;
-  };
-  chip("modelo .task");
-  chip("−", C.text, "thr-", true);
-  chip(`limiar ${Math.round(threshold * 100)}%`);
-  chip("+", C.text, "thr+", true);
-  if (autoSpeak) chip(`voz auto ${LEGEND_CLEAR_MS / 1000} s (V)`, C.accent, "voice");
-  else chip("voz manual (V)", C.soft, "voice");
-  if (autocorrectOn) chip("corretor ligado (A)", C.accent, "autocorrect");
-  else chip("corretor desligado (A)", C.soft, "autocorrect");
-  const stats = `${fps.toFixed(0)} FPS · ${inferMs.toFixed(0)} ms · ${delegate}`;
-  const sw = width(stats, 13) + 20;
-  rrect(W - M - sw, y1, W - M, y2, 7, C.panel);
-  txt(stats, W - M - 10, ym, 13, C.soft, false, "right");
+// Rodapé: etiquetas de modelo, limiar, voz, corretor e FPS. Numa linha só na tela deitada (como no
+// desktop); na tela estreita do celular as etiquetas quebram em mais linhas.
+function footerRows() {
+  const items = [
+    ["modelo .task"],
+    ["−", C.text, "thr-", true],
+    [`limiar ${Math.round(threshold * 100)}%`],
+    ["+", C.text, "thr+", true],
+    autoSpeak ? [`voz auto ${LEGEND_CLEAR_MS / 1000} s (V)`, C.accent, "voice"] : ["voz manual (V)", C.soft, "voice"],
+    autocorrectOn ? ["corretor ligado (A)", C.accent, "autocorrect"] : ["corretor desligado (A)", C.soft, "autocorrect"],
+  ].map(([label, color = C.soft, region = null, bold = false]) => ({ label, color, region, bold, w: width(label, 13, bold) + 20 }));
+  const stats = { label: `${fps.toFixed(0)} FPS · ${inferMs.toFixed(0)} ms · ${delegate}`, color: C.soft, region: null, bold: false };
+  stats.w = width(stats.label, 13) + 20;
+  const total = items.reduce((t, it) => t + it.w + 5, 0);
+  if (total + 20 + stats.w <= W - 2 * M) return [items.concat([{ ...stats, right: true }])];
+  const rows = [[]];
+  let used = 0;
+  for (const it of items.concat([stats])) {
+    if (used && used + it.w > W - 2 * M) { rows.push([]); used = 0; }
+    rows[rows.length - 1].push(it); used += it.w + 5;
+  }
+  return rows;
+}
+
+function drawFooter(rows) {
+  rows.forEach((row, r) => {
+    const y2 = H - 10 - (rows.length - 1 - r) * 30, y1 = y2 - 24, ym = (y1 + y2) / 2;
+    let x = M;
+    for (const it of row) {
+      const x1 = it.right ? W - M - it.w : x;
+      rrect(x1, y1, x1 + it.w, y2, 7, C.panel);
+      txt(it.label, x1 + 10, ym, 13, it.color, it.bold);
+      if (it.region) regions.push([it.region, x1, y1, x1 + it.w, y2]);
+      x += it.w + 5;
+    }
+  });
 }
 
 function drawHelpModal() {
@@ -539,12 +572,24 @@ function drawHud(gesture, progress, now) {
   drawSignalCard(gesture, progress, now);
   drawTopButtons();
   if (showHistory) drawHistory();
-  drawComposer(progress);
-  drawFooter();
+  const rows = footerRows();
+  drawComposer(progress, (rows.length - 1) * 30);
+  drawFooter(rows);
   if (showHelp) drawHelpModal();
 }
 
 // Ponto do clique em coordenadas do canvas (1280x720), também em tela cheia (object-fit: contain)
+// O desenho usa coordenadas de 1280x720, mas o canvas tem os pixels reais da tela
+// (tamanho na página × devicePixelRatio, também em tela cheia): o HUD sai nítido em vez de esticado.
+function fitCanvas() {
+  const r = canvas.getBoundingClientRect();
+  const k = Math.max(1, Math.min(r.width / W, r.height / H) * (window.devicePixelRatio || 1));
+  const bw = Math.round(W * k), bh = Math.round(H * k);
+  if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
+  ctx.setTransform(bw / W, 0, 0, bh / H, 0, 0);
+  ctx.imageSmoothingQuality = "high";
+}
+
 function canvasPoint(e) {
   const r = canvas.getBoundingClientRect();
   const scale = Math.min(r.width / W, r.height / H);
@@ -576,8 +621,13 @@ function loop() {
     const result = recognizer.recognizeForVideo(frameCanvas, now);
     inferMs = inferMs * 0.9 + (performance.now() - t0) * 0.1;
 
-    // Quadro redimensionado para 1280x720, como o cv2.resize do desktop
-    ctx.drawImage(frameCanvas, 0, 0, W, H);
+    // Quadro na tela sem esticar: corta as bordas para caber na proporção da tela
+    // (16:9 deitado como no desktop, 9:16 no celular em pé)
+    fitCanvas();
+    const fw = frameCanvas.width, fh = frameCanvas.height;
+    const k = Math.max(W / fw, H / fh);
+    crop = { sw: W / k, sh: H / k, sx: (fw - W / k) / 2, sy: (fh - H / k) / 2 };
+    ctx.drawImage(frameCanvas, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
     const hands = result.landmarks ?? [];
     hands.forEach(drawHand);
 
@@ -651,6 +701,19 @@ canvas.addEventListener("wheel", (e) => {
   if (!target || !(target === "histcard" || target.startsWith("repeat:"))) return;
   e.preventDefault();
   histScroll = Math.max(0, histScroll + (e.deltaY > 0 ? 1 : -1));
+}, { passive: false });
+
+// No celular, arrastar o dedo no histórico rola as frases
+let touchY = null;
+canvas.addEventListener("touchstart", (e) => {
+  const t = hit(...canvasPoint(e.touches[0]));
+  touchY = t && (t === "histcard" || t.startsWith("repeat:")) ? e.touches[0].clientY : null;
+}, { passive: true });
+canvas.addEventListener("touchmove", (e) => {
+  if (touchY === null) return;
+  e.preventDefault();
+  const dy = e.touches[0].clientY - touchY;
+  if (Math.abs(dy) > 30) { histScroll = Math.max(0, histScroll + (dy < 0 ? 1 : -1)); touchY = e.touches[0].clientY; }
 }, { passive: false });
 
 // Mesmos atalhos de teclado do app desktop

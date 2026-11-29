@@ -339,6 +339,18 @@ KEY_ACTIONS = {
 hist_scroll = 0
 fps, infer_ms, last_frame_time = 0.0, 0.0, 0.0
 
+
+def display_size():
+    """Maior tamanho 16:9 que cabe na área da janela (de 1280x720 até 3840x2160)."""
+    try:
+        _, _, win_w, win_h = cv2.getWindowImageRect(WINDOW_NAME)
+    except cv2.error:
+        return 1280, 720
+    height = int(min(win_h, win_w * 9 / 16))
+    height = max(720, min(2160, height))
+    height -= height % 2
+    return height * 16 // 9, height
+
 while cap.isOpened():
     ret, frame = cap.read()
     if not ret:
@@ -361,10 +373,9 @@ while cap.isOpened():
     result = recognizer.recognize_for_video(mp_image, timestamp)
     infer_ms = infer_ms * 0.9 + (time.perf_counter() - infer_start) * 1000 * 0.1
 
-    # Redimensionar o frame de exibição para alta definição HD (1280x720)
-    # Isso evita serrilhamento de texto e garante linhas suaves de alta resolução
-    DISPLAY_W = 1280
-    DISPLAY_H = 720
+    # Quadro de exibição no tamanho real da janela (16:9, no mínimo 1280x720): o HUD é desenhado
+    # nessa resolução, então fica nítido mesmo maximizado ou em tela cheia (sem esticar a imagem)
+    DISPLAY_W, DISPLAY_H = display_size()
     if frame.shape[1] != DISPLAY_W or frame.shape[0] != DISPLAY_H:
         frame = cv2.resize(frame, (DISPLAY_W, DISPLAY_H), interpolation=cv2.INTER_LINEAR)
     h, w = frame.shape[:2]
