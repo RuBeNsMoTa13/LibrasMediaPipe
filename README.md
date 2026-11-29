@@ -121,7 +121,7 @@ Todos recebem o resumo de 128 números e devolvem uma das 21 letras com um grau 
 
 | Classificador | O que é | Configuração usada |
 | :--- | :--- | :--- |
-| **MediaPipe `.task`** | Classificador do MediaPipe, treinado no Google Colab com o MediaPipe Model Maker. | Cabeça pequena, sem camadas escondidas: uma etapa que padroniza os 128 números (BatchNorm), uma que zera os valores negativos (ReLU) e uma camada densa que dá uma nota a cada uma das 22 saídas (as 21 letras e "none", que significa "nenhum gesto"). Treinado no Google Colab com [`notebooks/treinar_no_colab.ipynb`](notebooks/treinar_no_colab.ipynb), com o dataset inteiro do Kaggle (46.262 fotos), usando a pasta `train` para treinar e a `test` só para testar. As configurações e a perda e a acurácia de cada época ficam em [`results/treinos/task.json`](results/treinos/task.json). O notebook do treino original (10 épocas, lotes de 2, `train` e `test` misturados) está em [`notebooks/historico/`](notebooks/historico/Libras_gesture_recognizer.ipynb). |
+| **MediaPipe `.task`** | Classificador do MediaPipe, treinado no Google Colab com o MediaPipe Model Maker. | Cabeça pequena, sem camadas escondidas: uma etapa que padroniza os 128 números (BatchNorm), uma que zera os valores negativos (ReLU) e uma camada densa que dá uma nota a cada uma das 22 saídas (as 21 letras e "none", que significa "nenhum gesto"). Treinado no Google Colab com [`notebooks/treinar_task_model_maker.ipynb`](notebooks/treinar_task_model_maker.ipynb) (MediaPipe Model Maker 0.2.1.4, num Python 3.10 criado dentro do Colab), só com a pasta `train` do Kaggle (34.714 fotos, mais uma cópia espelhada de cada uma), com 10% separados para validação; a pasta `test` fica só para testar. As configurações e a perda e a acurácia de cada época ficam em [`results/treinos/task.json`](results/treinos/task.json). O notebook do treino original (10 épocas, lotes de 2, `train` e `test` misturados) está em [`notebooks/historico/`](notebooks/historico/Libras_gesture_recognizer.ipynb). |
 | **Random Forest (RF)** | Conjunto de árvores de decisão que votam na letra. | 100 árvores; o resto é o padrão do scikit-learn. |
 | **Support Vector Machine (SVM)** | Separa as letras traçando fronteiras entre os grupos de resumos. | Padronização (`StandardScaler`) + kernel RBF, `C=1`, `gamma='scale'`, `probability=True`. |
 | **Spiking Neural Network (SNN)** | Rede neural inspirada no cérebro, cujos neurônios trocam "pulsos" (*spikes*) ao longo do tempo. | snnTorch. Entrada com os 128 números do resumo, duas camadas escondidas de 128 neurônios LIF e uma camada de saída com 21 neurônios LIF (um por letra), com decaimento 0,9; 25 passos de tempo; otimizador Adam (taxa 0,002); 50 épocas; lotes de 64; perda `mse_count_loss`, que pede que o neurônio da letra certa dispare em 80% dos passos e os outros em 10%. |
@@ -153,7 +153,7 @@ LibrasMediaPipe/
 │   └── snn_libras.pt                   # SNN (gerado por treinar_modelos.py)
 │
 ├── notebooks/
-│   ├── treinar_no_colab.ipynb          # Treina os 4 modelos no Google Colab e anota tudo
+│   ├── treinar_task_model_maker.ipynb  # Treina o .task no Colab (Model Maker num Python 3.10)
 │   └── historico/                      # Notebook do treino original do .task
 │
 ├── results/
@@ -162,7 +162,9 @@ LibrasMediaPipe/
 │   └── tables/                         # Cache resumo_libras_kaggle.npz (criado ao rodar, ignorado pelo git)
 │
 ├── web/
-│   └── index.html                      # App no navegador (MediaPipe JS, soletração e voz)
+│   ├── index.html                      # App no navegador (MediaPipe JS, soletração, corretor e voz)
+│   ├── palavras_pt.txt                 # Palavras do português usadas pelo corretor
+│   └── pares_pt.txt                    # Pares comuns de palavras usados pelo corretor
 │
 ├── src/
 │   ├── classificadores/                # Peças usadas pelo app e pelos scripts
@@ -170,13 +172,17 @@ LibrasMediaPipe/
 │   │   ├── classicos.py                # Carrega Random Forest e SVM salvos
 │   │   └── snn.py                      # Arquitetura da SNN, salvar e carregar
 │   ├── desktop/
-│   │   └── detectar_libras.py          # App da webcam (OpenCV, soletração, voz, tecla M)
+│   │   ├── detectar_libras.py          # App da webcam (OpenCV, soletração, voz, tecla M)
+│   │   ├── hud.py                      # Desenho da interface (HUD) e dos ícones
+│   │   └── corretor.py                 # Corretor ortográfico das palavras soletradas
 │   ├── treino/
 │   │   └── treinar_modelos.py          # Treina RF, SVM e SNN e salva em models/
 │   └── avaliacao/
 │       ├── graficos_modelos.py         # Métricas e gráficos de comparação dos 4 modelos
-│       ├── matriz_confusao_task.py     # Matriz de confusão do .task (Figura 17 do TCC)
-│       └── curvas_treino_task.py       # Curvas do treino do .task, lidas de results/treinos/task.json
+│       ├── matriz_confusao_task.py     # Matriz de confusão do .task (Figura 18 do TCC)
+│       ├── curvas_treino_task.py       # Curvas do treino do .task, lidas de results/treinos/task.json
+│       ├── grafico_resumo.py           # Resumo de 128 números de M, N e B (Figura 14 do TCC)
+│       └── grafico_tsne.py             # t-SNE dos resumos de 128 números (Figura 20 do TCC)
 │
 └── docs/                               # Documentação técnica do TCC
     ├── README.md                       # Índice da documentação
@@ -295,17 +301,17 @@ python src/treino/treinar_modelos.py
   ```
   Treina de novo RF, SVM e SNN com a mesma receita do treino (sem mexer nos arquivos de `models/`), imprime a tabela de métricas e salva nove gráficos em `results/figures/`: as matrizes de confusão de RF, SVM e SNN, as duas curvas da SNN, a comparação de métricas, o F1 por letra, a distribuição das fotos e a detecção de mãos por letra.
 
-* **Matriz de confusão do `.task` (Figura 17 do TCC):**
+* **Matriz de confusão do `.task` (Figura 18 do TCC):**
   ```powershell
   python src/avaliacao/matriz_confusao_task.py
   ```
   Passa as 11.548 fotos de teste pelo `.task`. Quando o MediaPipe não acha a mão, a resposta conta como erro, com o nome "Nenhum". Imprime o relatório de classificação por letra e salva `results/figures/matriz_confusao_task.png`.
 
-* **Curvas do treino do `.task` (Figuras 15 e 16 do TCC):**
+* **Curvas do treino do `.task` (Figuras 16 e 17 do TCC):**
   ```powershell
   python src/avaliacao/curvas_treino_task.py
   ```
-  Não treina nada: desenha a acurácia e a perda das 100 épocas do treino feito no Colab com o Model Maker (`notebooks/retreinar_task_py310.ipynb`), a partir de `results/treinos/task.json`. Salva `results/figures/task_curva_acuracia.png` e `results/figures/task_curva_perda.png`.
+  Não treina nada: desenha a acurácia e a perda das 100 épocas do treino feito no Colab com o Model Maker (`notebooks/treinar_task_model_maker.ipynb`), a partir de `results/treinos/task.json`. Salva `results/figures/task_curva_acuracia.png` e `results/figures/task_curva_perda.png`.
 
 ---
 
@@ -322,12 +328,13 @@ Os quatro modelos são treinados com a pasta `train` da base completa do Kaggle 
 
 Contando também as 146 fotos sem mão como erro (todas as 11.548 fotos, em `matriz_confusao_task.py`), o `.task` fica com acurácia de 0,980.
 
-O `.task` foi treinado de novo em 26/11/2026 com o MediaPipe Model Maker 0.2.1.4 no Colab (Python 3.10), só com a pasta `train`, por 100 épocas e com lotes de 32 fotos ([`notebooks/retreinar_task_py310.ipynb`](notebooks/retreinar_task_py310.ipynb)). O treino de 2025, com a configuração padrão (10 épocas e lotes de 2), acertava só 0,891 e estava subtreinado. Como o Model Maker não é mais atualizado, [`notebooks/treinar_task_sem_modelmaker.ipynb`](notebooks/treinar_task_sem_modelmaker.ipynb) faz o mesmo treino em Keras, no Python atual do Colab, e chegou a 0,993.
+O `.task` foi treinado de novo em 26/11/2026 com o MediaPipe Model Maker 0.2.1.4 no Colab (Python 3.10), só com a pasta `train`, por 100 épocas e com lotes de 32 fotos ([`notebooks/treinar_task_model_maker.ipynb`](notebooks/treinar_task_model_maker.ipynb)). O treino de 2025, com a configuração padrão (10 épocas e lotes de 2), acertava só 0,891 e estava subtreinado.
 
 > **Atenção ao ler esses números:** eles medem o desempenho com as **mesmas mãos** que aparecem no treino, não com um usuário novo.
 > * O dataset já chegou dividido em treino e teste; nenhum script do projeto faz essa divisão, e não existe a informação de qual pessoa ou vídeo gerou cada foto.
 > * Há pelo menos 4 a 5 mãos diferentes nas fotos, e as mesmas mãos aparecem no treino e no teste. As fotos de teste são um pouco mais diferentes das de treino do que seriam se tivessem sido sorteadas do mesmo conjunto, mas um método que só procura a mão de treino com os pontos (landmarks) mais parecidos (vizinho mais próximo, 1-NN) ainda acerta 99,8% do teste.
 > * Para estimar o acerto com uma pessoa nova, as fotos com mão foram separadas em 6 grupos de gravações parecidas (mesma cor de pele, fundo e iluminação), e o SVM foi treinado sem cada grupo e testado nele. Em 1 dos 6 grupos o acerto caiu para 82%, com confusões como P e N, N e M, C e O; em outro, caiu para 95,5%, quase todo por F lido como T. Nos outros 4 grupos ele ficou entre 97,9% e 98,7%, contra cerca de 99,5% quando o mesmo número de fotos é sorteado. Ou seja, uma mão ou um ambiente bem diferente do treino pode derrubar bastante o acerto, mas isso não acontece com qualquer grupo.
+> * Num teste com a mão do autor, que não está na base, escrevendo "oi", "tudo bem", "eu amo você" e "bom dia" no aplicativo com o `.task`, 24 das 27 letras que entraram no texto estavam certas (89%); os erros foram E lido como C e A lido como S.
 > * Ao vivo, com uma mão que não está no dataset, os modelos ainda confundem letras parecidas; o caso relatado é U e R. No teste, essa confusão quase não aparece para RF, SVM e SNN (um único caso, no SVM), o que é mais um sinal de que o teste é fácil demais para eles. Trocar os pontos da mão pelo resumo de 128 números não resolveu esse problema.
 >
 > A explicação completa, os próximos testes recomendados (como um teste com uma mão que nunca foi usada no treino) e as diferenças entre o texto do TCC e o que o código faz estão em [docs/avaliacao/metodologia-e-limitacoes.md](docs/avaliacao/metodologia-e-limitacoes.md).
@@ -338,8 +345,9 @@ Todos ficam em [`results/figures/`](results/figures).
 
 | Gráfico | O que mostra | Script |
 | :--- | :--- | :--- |
-| `task_curva_acuracia.png` / `task_curva_perda.png` | Acurácia e perda por época do treino do `.task` no Colab (Figuras 15 e 16 do TCC) | `curvas_treino_task.py` |
-| `matriz_confusao_task.png` | Matriz de confusão do `.task` em todas as fotos de teste, com "Nenhum" para foto sem mão (Figura 17 do TCC) | `matriz_confusao_task.py` |
+| `task_curva_acuracia.png` / `task_curva_perda.png` | Acurácia e perda por época do treino do `.task` no Colab (Figuras 16 e 17 do TCC) | `curvas_treino_task.py` |
+| `matriz_confusao_task.png` | Matriz de confusão do `.task` em todas as fotos de teste, com "Nenhum" para foto sem mão (Figura 18 do TCC) | `matriz_confusao_task.py` |
+| `resumo_128.png` | Resumo de 128 números de uma foto de M e comparação entre M, N e B (Figura 14 do TCC) | `grafico_resumo.py` |
 | `matriz_confusao_rf.png` | Matriz de confusão do Random Forest | `graficos_modelos.py` |
 | `matriz_confusao_svm.png` | Matriz de confusão do SVM | `graficos_modelos.py` |
 | `matriz_confusao_snn.png` | Matriz de confusão da SNN | `graficos_modelos.py` |

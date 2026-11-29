@@ -99,8 +99,8 @@ LibrasMediaPipe/
 │   │   └── treinar_modelos.py          # Treina RF, SVM e SNN, salva em models/ e imprime a tabela do TCC
 │   └── avaliacao/
 │       ├── graficos_modelos.py         # Gráficos de comparação dos quatro modelos
-│       ├── matriz_confusao_task.py     # Matriz de confusão do .task (Figura 3 do TCC)
-│       └── curvas_treino_task.py       # Curvas do treino do .task no Colab (Figuras 1 e 2 do TCC)
+│       ├── matriz_confusao_task.py     # Matriz de confusão do .task (Figura 18 do TCC)
+│       └── curvas_treino_task.py       # Curvas do treino do .task no Colab (Figuras 16 e 17 do TCC)
 │
 ├── docs/
 │   ├── README.md                       # Índice da documentação
@@ -144,17 +144,17 @@ python src/treino/treinar_modelos.py
 # Gera os gráficos de comparação dos quatro modelos e as matrizes de RF, SVM e SNN:
 python src/avaliacao/graficos_modelos.py
 
-# Matriz de confusão do .task em todas as fotos de teste (Figura 3):
+# Matriz de confusão do .task em todas as fotos de teste (Figura 18):
 python src/avaliacao/matriz_confusao_task.py
 
-# Desenha as curvas de acurácia e perda do treino do .task no Colab (Figuras 1 e 2):
+# Desenha as curvas de acurácia e perda do treino do .task no Colab (Figuras 16 e 17):
 python src/avaliacao/curvas_treino_task.py
 ```
 
 ### 4.4. Gráficos em `results/figures/` e o script que gera cada um
 | Gráfico | Script |
 | :--- | :--- |
-| `task_curva_acuracia.png`, `task_curva_perda.png` | `src/avaliacao/curvas_treino_task.py` (números copiados do log do treino no Colab) |
+| `task_curva_acuracia.png`, `task_curva_perda.png` | `src/avaliacao/curvas_treino_task.py` (histórico em `results/treinos/task.json`) |
 | `matriz_confusao_task.png` | `src/avaliacao/matriz_confusao_task.py` |
 | `matriz_confusao_rf.png`, `matriz_confusao_svm.png`, `matriz_confusao_snn.png`, `snn_curva_perda.png`, `snn_curva_acuracia.png`, `comparacao_modelos.png`, `f1_por_letra.png`, `distribuicao_amostras.png`, `deteccao_maos_por_letra.png` | `src/avaliacao/graficos_modelos.py` |
 

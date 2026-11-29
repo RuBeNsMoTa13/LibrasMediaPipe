@@ -1,7 +1,7 @@
 <!--
-Data/Hora: 2026-10-06 19:30 (UTC-3)
-Branch: claude/auditoria-pipeline-3l8ukb
-Commit: 3d6e7ce
+Data/Hora: 2026-11-29 05:20 (UTC-3)
+Branch: claude/project-thread-o1zhx7
+Commit: 90f3b8a
 Status: Atualizado
 -->
 
@@ -54,8 +54,8 @@ Os caminhos abaixo partem da raiz do repositório, e cada um é um link para o a
 **Avaliação e gráficos** (pasta [`src/avaliacao/`](../src/avaliacao/))
 
 * [`src/avaliacao/graficos_modelos.py`](../src/avaliacao/graficos_modelos.py): gera os gráficos de comparação dos quatro modelos, as matrizes de confusão de RF, SVM e SNN, as curvas de treino da SNN, o F1 por letra, a distribuição das fotos e a taxa de detecção da mão.
-* [`src/avaliacao/matriz_confusao_task.py`](../src/avaliacao/matriz_confusao_task.py): gera a matriz de confusão do `.task` em todas as fotos de teste, contando como erro as fotos em que o MediaPipe não encontrou a mão (Figura 3 do TCC).
-* [`src/avaliacao/curvas_treino_task.py`](../src/avaliacao/curvas_treino_task.py): desenha as curvas de acurácia e de perda do treino do `.task` no Google Colab, a partir de números copiados do registro desse treino (Figuras 1 e 2 do TCC).
+* [`src/avaliacao/matriz_confusao_task.py`](../src/avaliacao/matriz_confusao_task.py): gera a matriz de confusão do `.task` em todas as fotos de teste, contando como erro as fotos em que o MediaPipe não encontrou a mão (Figura 18 do TCC).
+* [`src/avaliacao/curvas_treino_task.py`](../src/avaliacao/curvas_treino_task.py): desenha as curvas de acurácia e de perda do treino do `.task` no Google Colab, a partir do histórico anotado em `results/treinos/task.json` (Figuras 16 e 17 do TCC).
 
 A lista completa de gráficos, com o script que gera cada um, está no [README principal](../README.md) e no [GEMINI.md](../GEMINI.md).
 
