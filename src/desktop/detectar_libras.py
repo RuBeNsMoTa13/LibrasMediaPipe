@@ -124,31 +124,76 @@ corretor = Corretor()
 autocorrect_on = True
 suggestion = None  # (posição da palavra na frase, palavra escrita, [correções]) esperando a escolha
 correction_id = 0  # descarta buscas antigas quando outra palavra é fechada antes
+correction_busy = False  # uma busca do corretor ainda está rodando
+final_suggestion = False  # a sugestão veio do modo automático, para a última palavra antes de falar
+auto_checked = ""  # frase cuja última palavra o modo automático já conferiu
 
 
-def start_correction(text):
-    """Procura correções para a palavra que acabou de ser fechada com espaço.
+def start_correction(text, final=False):
+    """Procura correções para a palavra que acabou de ser fechada com espaço (ou, no modo
+    automático, para a última palavra antes de falar a frase, com final=True).
     A busca roda numa thread (leva até ~0,2 s) para o vídeo não engasgar."""
-    global suggestion, correction_id
+    global suggestion, correction_id, correction_busy, final_suggestion
     suggestion = None
     correction_id += 1
+    final_suggestion = final
     words = text.rstrip().split(" ")
     word, previous = words[-1], (words[-2] if len(words) > 1 else "")
     if not autocorrect_on or not word:
+        correction_busy = False
         return
     my_id, start = correction_id, len(text.rstrip()) - len(word)
+    correction_busy = True
 
     def worker():
-        global suggestion
+        global suggestion, correction_busy
         fixes = corretor.suggest(word, previous)
-        if fixes and my_id == correction_id:
-            suggestion = (start, word, fixes)
+        if my_id == correction_id:
+            if fixes:
+                suggestion = (start, word, fixes)
+            correction_busy = False
 
     threading.Thread(target=worker, daemon=True).start()
 
 
 def suggestion_still_valid(text, sugg):
     return sugg is not None and text[sugg[0]:sugg[0] + len(sugg[1])] == sugg[1]
+
+
+def close_suggestion():
+    """Fecha a sugestão (aceita ou dispensada). No modo automático, se ela era da última palavra,
+    a frase é falada logo em seguida; se era do meio da frase, a contagem de 5 s recomeça."""
+    global suggestion, auto_checked, final_suggestion, last_legend_update_time
+    suggestion = None
+    auto_checked = recognized_text
+    if not final_suggestion and recognized_text:
+        last_legend_update_time = now_seconds
+    final_suggestion = False
+
+
+def auto_speak_step():
+    """Modo automático: depois de 5 s sem novos sinais, confere a última palavra (que não teve
+    espaço); se houver sugestão, espera a pessoa aceitar ou dispensar antes de falar a frase."""
+    global suggestion, final_suggestion, auto_checked, correction_id, correction_busy
+    if final_suggestion and recognized_text != auto_checked:
+        # a pessoa voltou a sinalizar ou apagou: a sugestão da última palavra perde o sentido
+        suggestion, final_suggestion, correction_busy = None, False, False
+        correction_id += 1
+    if not (AUTO_SPEAK and recognized_text and last_legend_update_time
+            and now_seconds - last_legend_update_time >= LEGEND_CLEAR_SECONDS):
+        return
+    if correction_busy:
+        return
+    if suggestion_still_valid(recognized_text, suggestion):
+        if len(recognized_text.rstrip()) == suggestion[0] + len(suggestion[1]):
+            final_suggestion, auto_checked = True, recognized_text  # ao escolher, a frase já é falada
+            return
+        suggestion = None  # a pessoa continuou sinalizando depois dela: foi ignorada
+    if autocorrect_on and not recognized_text.endswith(" ") and auto_checked != recognized_text:
+        auto_checked = recognized_text
+        start_correction(recognized_text, final=True)
+        return
+    speak_phrase()
 
 
 def on_mouse(event, x, y, flags, _param):
@@ -260,7 +305,7 @@ def do_action(name):
     """Ações dos atalhos de teclado e dos botões do HUD."""
     global show_help, show_history, AUTO_SPEAK, CONFIDENCE_THRESHOLD, active_model, is_fullscreen
     global recognized_text, last_seen_token, last_legend_update_time, hist_scroll
-    global autocorrect_on, suggestion, correction_id
+    global autocorrect_on, suggestion, correction_id, correction_busy
     if name == "help":
         show_help = not show_help
         print(f"Manual de atalhos: {'Aberto' if show_help else 'Fechado'}")
@@ -306,13 +351,15 @@ def do_action(name):
             start, word, fixes = suggestion
             recognized_text = recognized_text[:start] + fixes[index] + recognized_text[start + len(word):]
             print(f"Correção aceita: '{word}' -> '{fixes[index]}'")
-            suggestion = None
+            close_suggestion()
     elif name == "dismiss":
-        suggestion = None
+        if suggestion is not None:
+            close_suggestion()
     elif name == "autocorrect":
         autocorrect_on = not autocorrect_on
         suggestion = None
         correction_id += 1
+        correction_busy = False
         print(f"Corretor automático: {'ligado' if autocorrect_on else 'desligado'}")
     elif name == "full":
         is_fullscreen = not is_fullscreen
@@ -447,8 +494,7 @@ while cap.isOpened():
         hold_candidate = None
 
     # Fala e limpeza automática por inatividade (apenas quando o modo automático estiver ativo)
-    if AUTO_SPEAK and recognized_text and last_legend_update_time and (now_seconds - last_legend_update_time) >= LEGEND_CLEAR_SECONDS:
-        speak_phrase()
+    auto_speak_step()
 
     if not suggestion_still_valid(recognized_text, suggestion):  # palavra apagada ou frase falada
         suggestion = None
