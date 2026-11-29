@@ -187,6 +187,7 @@ LibrasMediaPipe/
 │
 └── docs/                               # Documentação técnica do TCC
     ├── README.md                       # Índice da documentação
+    ├── TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf  # Texto completo do TCC
     ├── todo.md                         # Lista de tarefas (backlog)
     ├── ambientes/
     │   └── versao-web-navegador.md     # Como a versão web foi refeita no navegador
@@ -334,7 +335,7 @@ O `.task` foi treinado de novo em 26/11/2026 com o MediaPipe Model Maker 0.2.1.4
 > **Atenção ao ler esses números:** eles medem o desempenho com as **mesmas mãos** que aparecem no treino, não com um usuário novo.
 > * O dataset já chegou dividido em treino e teste; nenhum script do projeto faz essa divisão, e não existe a informação de qual pessoa ou vídeo gerou cada foto.
 > * Há pelo menos 4 a 5 mãos diferentes nas fotos, e as mesmas mãos aparecem no treino e no teste. As fotos de teste são um pouco mais diferentes das de treino do que seriam se tivessem sido sorteadas do mesmo conjunto, mas um método que só procura a mão de treino com os pontos (landmarks) mais parecidos (vizinho mais próximo, 1-NN) ainda acerta 99,8% do teste.
-> * Para estimar o acerto com uma pessoa nova, as fotos com mão foram separadas em 6 grupos de gravações parecidas (mesma cor de pele, fundo e iluminação), e o SVM foi treinado sem cada grupo e testado nele. Em 1 dos 6 grupos o acerto caiu para 82%, com confusões como P e N, N e M, C e O; em outro, caiu para 95,5%, quase todo por F lido como T. Nos outros 4 grupos ele ficou entre 97,9% e 98,7%, contra cerca de 99,5% quando o mesmo número de fotos é sorteado. Ou seja, uma mão ou um ambiente bem diferente do treino pode derrubar bastante o acerto, mas isso não acontece com qualquer grupo.
+> * Para estimar o acerto com uma pessoa nova, as fotos com mão foram separadas em 6 grupos de gravações parecidas (cor da mão e do fundo), e os quatro modelos foram treinados sem cada grupo e testados nele (Tabela 4 do TCC; no `.task`, foi treinada de novo só a parte final). No grupo mais difícil, o 6, o acerto caiu para 84,1% (`.task`), 89,9% (Random Forest), 81,8% (SVM) e 86,4% (SNN). A média simples dos 6 grupos foi de 95,3%, 96,3%, 95,0% e 95,6%, contra 99,4% a 99,9% quando a mesma quantidade de fotos é sorteada. Os grupos não são exatamente pessoas.
 > * Num teste com a mão do autor, que não está na base, escrevendo "oi", "tudo bem", "eu amo você" e "bom dia" no aplicativo com o `.task`, 24 das 27 letras que entraram no texto estavam certas (89%); os erros foram E lido como C e A lido como S.
 > * Ao vivo, com uma mão que não está no dataset, os modelos ainda confundem letras parecidas; o caso relatado é U e R. No teste, essa confusão quase não aparece para RF, SVM e SNN (um único caso, no SVM), o que é mais um sinal de que o teste é fácil demais para eles. Trocar os pontos da mão pelo resumo de 128 números não resolveu esse problema.
 >
@@ -366,6 +367,7 @@ Todos ficam em [`results/figures/`](results/figures).
 
 Para entender a metodologia, as decisões de arquitetura e as tarefas pendentes do TCC, consulte a pasta `docs/`:
 
+* 🎓 **[Texto completo do TCC (PDF)](docs/TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf)**
 * 📖 **[Índice da documentação técnica](docs/README.md)**
 * 🔬 **[Metodologia e limitações da avaliação](docs/avaliacao/metodologia-e-limitacoes.md)**
 * 🌐 **[Versão web no navegador: por que a versão antiga lagava e por que a nova funciona](docs/ambientes/versao-web-navegador.md)**
@@ -377,5 +379,7 @@ Para entender a metodologia, as decisões de arquitetura e as tarefas pendentes 
 ## 👨‍💻 Autoria e Informações Acadêmicas
 
 * **Curso:** Bacharelado em Ciência de Dados e Inteligência Artificial
-* **Tema:** Reconhecimento do Alfabeto Manual de LIBRAS em Tempo Real com MediaPipe e Aprendizado de Máquina
-* **Autor:** Rubens Mota
+* **Título:** Reconhecimento do Alfabeto Manual de Libras em Tempo Real com MediaPipe e Aprendizado por Transferência ([PDF](docs/TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf))
+* **Instituição:** Universidade de Sorocaba (UNISO), 2026
+* **Orientador:** Prof. Dr. Denicezar Angelo Baldo
+* **Autor:** Rubens Gustavo Vieira Mota

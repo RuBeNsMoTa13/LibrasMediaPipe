@@ -13,6 +13,9 @@ Este é o índice da documentação técnica do projeto **LibrasMediaPipe**, o T
 
 ## Índice da Documentação
 
+0. **[Texto completo do TCC (PDF)](TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf)**
+   * Versão de novembro de 2026.
+
 1. **[Backlog e planejamento do TCC](todo.md)**
    * Lista do que já foi feito e do que ainda falta, dividida em modelos de Machine Learning, aplicativo desktop, aplicativo web e escrita da monografia.
    * Tem também uma seção sobre o vazamento na avaliação: explica por que as acurácias atuais não medem o acerto com a mão de um usuário novo e quais testes faltam para medir isso.
