@@ -8,6 +8,7 @@ em pixels do quadro, para o detectar_libras.py saber qual botão o mouse apertou
 """
 from dataclasses import dataclass, field
 from pathlib import Path
+import re
 
 import cv2
 import numpy as np
@@ -154,21 +155,95 @@ def rrect(img, x1, y1, x2, y2, r, color):
         cv2.circle(img, (cx, cy), r, color, -1, cv2.LINE_AA)
 
 
-# Ícones desenhados numa grade 24x24 (os mesmos traços dos SVG da versão web)
+# Ícones numa grade 24x24, no mesmo formato de caminho SVG da versão web (web/index.html),
+# para os dois desenharem exatamente o mesmo traço. Desenho no estilo dos ícones Lucide (licença ISC).
 ICONS = {
-    "speaker": [("poly", [(11, 5), (6, 9), (3, 9), (3, 15), (6, 15), (11, 19)], True),
-                ("arc", (12, 12), 5), ("arc", (12, 12), 9)],
-    "space": [("poly", [(4, 10), (4, 14), (20, 14), (20, 10)], False)],
-    "back": [("poly", [(21, 5), (9, 5), (3, 12), (9, 19), (21, 19)], True),
-             ("poly", [(17, 9), (12, 15)], False), ("poly", [(12, 9), (17, 15)], False)],
-    "trash": [("poly", [(4, 7), (20, 7)], False), ("poly", [(9, 7), (9, 4), (15, 4), (15, 7)], False),
-              ("poly", [(6, 7), (7, 20), (17, 20), (18, 7)], False)],
-    "chat": [("poly", [(3, 21), (3, 5), (3.6, 3.6), (5, 3), (19, 3), (20.4, 3.6), (21, 5), (21, 15),
-                       (20.4, 16.4), (19, 17), (7, 17)], True)],
-    "full": [("poly", [(4, 9), (4, 4), (9, 4)], False), ("poly", [(20, 9), (20, 4), (15, 4)], False),
-             ("poly", [(4, 15), (4, 20), (9, 20)], False), ("poly", [(20, 15), (20, 20), (15, 20)], False)],
-    "close": [("poly", [(6, 6), (18, 18)], False), ("poly", [(18, 6), (6, 18)], False)],
+    "speaker": "M11 5 6 9H2.5v6H6l5 4z M15.5 8.5a5 5 0 0 1 0 7 M19 5a10 10 0 0 1 0 14",
+    "space": "M3 13v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3",
+    "back": "M20 5H9l-7 7 7 7h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z M18 9l-6 6 M12 9l6 6",
+    "trash": "M3 6h18 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 "
+             "M10 11v6 M14 11v6",
+    "chat": "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
+    "full": "M8 3H5a2 2 0 0 0-2 2v3 M21 8V5a2 2 0 0 0-2-2h-3 M3 16v3a2 2 0 0 0 2 2h3 "
+            "M16 21h3a2 2 0 0 0 2-2v-3",
+    "close": "M18 6 6 18 M6 6l12 12",
 }
+
+
+def _svg_polylines(d):
+    """Converte um caminho SVG simples (M L H V A Z, maiúsculas e minúsculas) em listas de pontos."""
+    toks = re.findall(r"[MLHVAZmlhvaz]|-?(?:\d+\.?\d*|\.\d+)", d)
+    out, pts, i, cmd = [], [], 0, None
+    x = y = sx = sy = 0.0
+
+    def num():
+        nonlocal i
+        i += 1
+        return float(toks[i - 1])
+
+    while i < len(toks):
+        if toks[i].isalpha():
+            cmd = toks[i]
+            i += 1
+            if cmd in "Zz":
+                if pts:
+                    out.append((pts, True))
+                pts, x, y = [], sx, sy
+                continue
+        rel = cmd.islower()
+        c = cmd.upper()
+        if c == "M":
+            if len(pts) > 1:
+                out.append((pts, False))
+            nx, ny = num(), num()
+            x, y = (x + nx, y + ny) if rel else (nx, ny)
+            sx, sy, pts = x, y, [(x, y)]
+            cmd = "l" if rel else "L"   # pares seguidos depois do M são linhas
+        elif c == "L":
+            nx, ny = num(), num()
+            x, y = (x + nx, y + ny) if rel else (nx, ny)
+            pts.append((x, y))
+        elif c == "H":
+            v = num()
+            x = x + v if rel else v
+            pts.append((x, y))
+        elif c == "V":
+            v = num()
+            y = y + v if rel else v
+            pts.append((x, y))
+        elif c == "A":
+            rx, ry, _rot, large, sweep, nx, ny = (num() for _ in range(7))
+            if rel:
+                nx, ny = x + nx, y + ny
+            pts.extend(_arc_points(x, y, rx, large, sweep, nx, ny))
+            x, y = nx, ny
+    if len(pts) > 1:
+        out.append((pts, False))
+    return out
+
+
+def _arc_points(x1, y1, r, large, sweep, x2, y2, steps=16):
+    """Pontos de um arco circular SVG (sem rotação, que os ícones não usam)."""
+    dx, dy = (x2 - x1) / 2, (y2 - y1) / 2
+    d2 = dx * dx + dy * dy
+    r = max(r, d2 ** 0.5)
+    k = ((r * r - d2) / d2) ** 0.5 if d2 else 0.0
+    if large == sweep:
+        k = -k
+    cx, cy = (x1 + x2) / 2 - k * dy, (y1 + y2) / 2 + k * dx
+    a1 = np.arctan2(y1 - cy, x1 - cx)
+    a2 = np.arctan2(y2 - cy, x2 - cx)
+    da = a2 - a1
+    if sweep and da < 0:
+        da += 2 * np.pi
+    elif not sweep and da > 0:
+        da -= 2 * np.pi
+    return [(cx + r * np.cos(a1 + da * t / steps), cy + r * np.sin(a1 + da * t / steps))
+            for t in range(1, steps + 1)]
+
+
+_ICON_LINES = {name: _svg_polylines(d) for name, d in ICONS.items()}
+_SS = 4   # supersampling: o ícone é desenhado 4x maior e reduzido, para o traço sair liso
 
 
 def line(img, p1, p2, color, thickness=1, arrow=False):
@@ -180,18 +255,25 @@ def line(img, p1, p2, color, thickness=1, arrow=False):
         cv2.line(img, a, b, color, t, cv2.LINE_AA)
 
 
-def draw_icon(img, name, x, y, size, color, thickness=2):
-    x, y, size, thickness = x * _S, y * _S, size * _S, max(1, _p(thickness))
-    s = size / 24
-    for part in ICONS[name]:
-        if part[0] == "poly":
-            pts = np.int32([[(x + px * s) * 16, (y + py * s) * 16] for px, py in part[1]])
-            cv2.polylines(img, [pts], part[2], color, thickness, cv2.LINE_AA, shift=4)
-        else:
-            (cx, cy), r = part[1], part[2]
-            center = (int((x + cx * s) * 16), int((y + cy * s) * 16))
-            radius = int(r * s * 16)
-            cv2.ellipse(img, center, (radius, radius), 0, -45, 45, color, thickness, cv2.LINE_AA, shift=4)
+def draw_icon(img, name, x, y, size, color, thickness=1.6):
+    """Ícone com traço arredondado e liso: desenha numa máscara 4x maior, reduz e mistura a cor."""
+    x, y, size = x * _S, y * _S, size * _S
+    pad = thickness * _S + 2
+    x0, y0 = int(np.floor(x - pad)), int(np.floor(y - pad))
+    n = int(np.ceil(size + 2 * pad)) + 1
+    ih, iw = img.shape[:2]
+    if x0 < 0 or y0 < 0 or x0 + n > iw or y0 + n > ih:
+        return
+    s = size / 24 * _SS
+    ox, oy = (x - x0) * _SS, (y - y0) * _SS
+    mask = np.zeros((n * _SS, n * _SS), np.uint8)
+    t = max(1, round(thickness * _S * _SS))
+    for pts, closed in _ICON_LINES[name]:
+        arr = np.int32([[(ox + px * s) * 16, (oy + py * s) * 16] for px, py in pts])
+        cv2.polylines(mask, [arr], closed, 255, t, cv2.LINE_AA, shift=4)
+    alpha = cv2.resize(mask, (n, n), interpolation=cv2.INTER_AREA).astype(np.float32)[..., None] / 255
+    roi = img[y0:y0 + n, x0:x0 + n]
+    roi[:] = (roi * (1 - alpha) + np.array(color, np.float32) * alpha).astype(np.uint8)
 
 
 def draw_hand(frame, landmarks, connections, accent=ACCENT):

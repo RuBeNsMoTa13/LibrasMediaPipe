@@ -114,15 +114,15 @@ const SHORTCUTS = [
   ["H / Esc", "Abrir ou fechar este manual"],
   ["Q", "Parar a câmera"],
 ];
-// Ícones (grade 24x24, os mesmos traços do desktop)
+// Ícones (grade 24x24, os mesmos caminhos do desktop em src/desktop/hud.py; estilo Lucide, licença ISC)
 const ICONS = {
-  speaker: "M11 5 6 9H3v6h3l5 4z M15.5 8.5a5 5 0 0 1 0 7 M18.5 5.5a9 9 0 0 1 0 13",
-  space: "M4 10v4h16v-4",
-  back: "M21 5H9l-6 7 6 7h12z M17 9l-5 6 M12 9l5 6",
-  trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13",
+  speaker: "M11 5 6 9H2.5v6H6l5 4z M15.5 8.5a5 5 0 0 1 0 7 M19 5a10 10 0 0 1 0 14",
+  space: "M3 13v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3",
+  back: "M20 5H9l-7 7 7 7h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z M18 9l-6 6 M12 9l6 6",
+  trash: "M3 6h18 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M10 11v6 M14 11v6",
   chat: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
-  full: "M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5",
-  close: "M6 6l12 12 M18 6 6 18",
+  full: "M8 3H5a2 2 0 0 0-2 2v3 M21 8V5a2 2 0 0 0-2-2h-3 M3 16v3a2 2 0 0 0 2 2h3 M16 21h3a2 2 0 0 0 2-2v-3",
+  close: "M18 6 6 18 M6 6l12 12",
 };
 const ICON_PATHS = Object.fromEntries(Object.entries(ICONS).map(([k, d]) => [k, new Path2D(d)]));
 
@@ -348,7 +348,7 @@ const width = (s, size, bold = false) => { ctx.font = font(size, bold); return c
 function rrect(x1, y1, x2, y2, r, color) {
   ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x1, y1, x2 - x1, y2 - y1, r); ctx.fill();
 }
-function icon(name, x, y, size, color, lineWidth = 2) {
+function icon(name, x, y, size, color, lineWidth = 1.6) {
   ctx.save();
   ctx.translate(x, y); ctx.scale(size / 24, size / 24);
   ctx.strokeStyle = color; ctx.lineWidth = lineWidth * 24 / size; ctx.lineCap = "round"; ctx.lineJoin = "round";
