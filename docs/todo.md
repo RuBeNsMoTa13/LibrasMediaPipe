@@ -1,7 +1,7 @@
 <!--
-Data/Hora: 2026-10-06 19:30 (UTC-3)
-Branch: claude/auditoria-pipeline-3l8ukb
-Commit: 3d6e7ce
+Data/Hora: 2026-11-29 05:15 (UTC-3)
+Branch: claude/project-thread-i28674
+Commit: 90f3b8a
 Status: Atualizado
 -->
 
@@ -14,12 +14,12 @@ Este documento registra o andamento do projeto de TCC em Ciência de Dados e IA.
 ## 1. Visão Computacional e Modelagem de Machine Learning
 
 - [x] Extração dos 21 pontos da mão (landmarks) com o Google MediaPipe. Para cada mão, o MediaPipe entrega a posição dos 21 pontos na imagem, os mesmos 21 pontos em 3D (em metros) e se a mão é direita ou esquerda.
-- [x] Treinamento do modelo `models/gesture_recognizer.task` com as 21 letras estáticas do alfabeto manual de LIBRAS (A, B, C, D, E, F, G, I, L, M, N, O, P, Q, R, S, T, U, V, W, Y), mais a classe "none" (nenhuma letra). O treino é feito no Google Colab com o MediaPipe Model Maker, pelo notebook [`notebooks/treinar_no_colab.ipynb`](../notebooks/treinar_no_colab.ipynb). O notebook do treino original está em [`notebooks/historico/`](../notebooks/historico/Libras_gesture_recognizer.ipynb).
+- [x] Treinamento do modelo `models/gesture_recognizer.task` com as 21 letras estáticas do alfabeto manual de LIBRAS (A, B, C, D, E, F, G, I, L, M, N, O, P, Q, R, S, T, U, V, W, Y), mais a classe "none" (nenhuma letra). O treino é feito no Google Colab com o MediaPipe Model Maker, pelo notebook [`notebooks/treinar_task_modelmaker.ipynb`](../notebooks/treinar_task_modelmaker.ipynb). O notebook do treino original está em [`notebooks/historico/`](../notebooks/historico/Libras_gesture_recognizer.ipynb).
 - [x] Script de comparação com Random Forest e Support Vector Machine (SVM) em `src/evaluation/comparar_modelos.py`, que gerou a Tabela 1 do TCC. **Substituído** por [`src/treino/treinar_modelos.py`](../src/treino/treinar_modelos.py) e removido do repositório. O script antigo usava as 63 coordenadas cruas da tela e um SVM sem padronização dos dados (sem `StandardScaler`).
 - [x] Treino de Random Forest, SVM e de uma Spiking Neural Network (SNN) em [`src/treino/treinar_modelos.py`](../src/treino/treinar_modelos.py). Os três modelos classificam o mesmo resumo de 128 números da mão, treinam também com cada mão espelhada e são salvos em `models/` (`rf_libras.pkl`, `svm_libras.pkl` e `snn_libras.pt`). O script imprime a tabela, pronta para colar no Word, com as quatro linhas: os três modelos e o próprio `.task`, medido nas mesmas fotos de teste em que o MediaPipe encontrou a mão.
 - [x] Normalização dos pontos da mão: passou a ser feita pela rede `gesture_embedder`, que vem dentro do `.task` e transforma os pontos da mão em um resumo de 128 números ([`src/classificadores/resumo.py`](../src/classificadores/resumo.py)). Random Forest, SVM e SNN usam esse resumo. Antes dele havia uma normalização escrita à mão (centralizar os pontos no pulso e dividir pelo tamanho da mão), que no fim ficava em `src/classificadores/landmarks.py`. Ela foi usada pelas primeiras versões de Random Forest, SVM e SNN, no treino e no app desktop, entre 4 e 5 de outubro de 2026. Depois foi trocada pelo resumo de 128 números, ficou sem uso e foi removida. Ela nunca foi usada no script que gerou a Tabela 1 do TCC (`src/evaluation/comparar_modelos.py`), que usava as coordenadas cruas da tela.
 - [x] Matriz de confusão e relatório de classificação (`classification_report`) do `.task` em [`src/avaliacao/matriz_confusao_task.py`](../src/avaliacao/matriz_confusao_task.py) (antigo `src/evaluation/gerar_metricas.py`). Usa todas as 11.548 fotos de teste da base completa e conta como erro ("Nenhum") as 146 em que o MediaPipe não encontra a mão. Gera `results/figures/matriz_confusao_task.png`.
-- [x] Curvas de perda e acurácia por época do treino do `.task` em [`src/avaliacao/curvas_treino_task.py`](../src/avaliacao/curvas_treino_task.py) (antigo `src/evaluation/graficos.py`). O script desenha o histórico anotado em `results/treinos/task.json`. Gera as Figuras 1 e 2 do TCC (`results/figures/task_curva_acuracia.png` e `results/figures/task_curva_perda.png`).
+- [x] Curvas de perda e acurácia por época do treino do `.task` em [`src/avaliacao/curvas_treino_task.py`](../src/avaliacao/curvas_treino_task.py) (antigo `src/evaluation/graficos.py`). O script desenha o histórico anotado em `results/treinos/task.json`. Gera `results/figures/task_curva_acuracia.png` e `results/figures/task_curva_perda.png`.
 - [x] Gráficos de comparação dos quatro modelos em [`src/avaliacao/graficos_modelos.py`](../src/avaliacao/graficos_modelos.py): matrizes de confusão de RF, SVM e SNN, curvas da SNN, métricas lado a lado, F1 por letra, quantidade de fotos por letra e taxa de detecção da mão por letra.
 - [ ] Documentar a justificativa teórica para a ausência de letras dinâmicas (H, J, K, X, Z) e sugerir abordagens temporais (ex.: LSTM/GRU) como trabalhos futuros.
 
@@ -37,9 +37,10 @@ Código: [`src/desktop/detectar_libras.py`](../src/desktop/detectar_libras.py). 
 - [x] Feedback visual colorido no overlay: verde para sinal com confiança igual ou acima do limiar, laranja para sinal abaixo do limiar e cinza quando não há gesto.
 - [x] Síntese de voz assíncrona com `pyttsx3`, com fala manual pela tecla `Enter` e alternância pela tecla `V` para o modo automático, que fala e limpa a legenda depois de 5 segundos sem nova letra (`LEGEND_CLEAR_SECONDS = 5`).
 - [x] Pop-up do manual de atalhos aberto pela tecla `H` (e fechado com `H` ou `ESC`) na própria janela de vídeo. Enquanto ele está aberto, as letras não entram na legenda, mas a câmera e o reconhecimento continuam rodando.
-- [x] Interface desktop com janela redimensionável (`cv2.WINDOW_NORMAL`), tentativa de captura em HD (1280x720) e HUD em bandejas (barra superior e inferior) sem sobreposição de textos.
+- [x] Interface desktop com janela redimensionável (`cv2.WINDOW_NORMAL`), tentativa de captura em HD (1280x720). O HUD em bandejas da primeira versão foi substituído pelo HUD novo de 28/11/2026.
 - [x] HUD novo (28/11/2026), igual no desktop e na web: webcam em tela cheia e controles pequenos e semitransparentes por cima (cartão do sinal, frase com botões, rodapé com modelo, limiar e voz), botões clicáveis com o mouse, histórico das frases faladas com botão para ouvir de novo (tecla `T` mostra ou esconde) e tela cheia (`F`).
 - [x] Corretor automático para as palavras soletradas (28/11/2026): ao dar espaço, sugere até 3 palavras do português parecidas (levando em conta a palavra anterior), que só entram se a pessoa escolher (`Tab`, `1`, `2`, `3` ou clique); a tecla `A` liga e desliga.
+- [x] Voz automática com corretor (PR #21, 29/11/2026), no desktop e na web: antes de falar, o app confere a última palavra e espera a pessoa aceitar ou dispensar a sugestão.
 - [x] Tipografia TrueType (`Segoe UI` / `Arial`) com suporte a caracteres acentuados da língua portuguesa e paleta de cores de alto contraste para visibilidade a distância. As fontes são procuradas na pasta de fontes do Windows; em outro sistema, o app usa a fonte padrão do OpenCV, que não mostra acentos.
 
 ---
@@ -82,7 +83,7 @@ Código: [`web/index.html`](../web/index.html). Publicada no Space estático do 
 
 - [x] Os quatro modelos são medidos nas mesmas fotos de teste (as 11.402 de 11.548 em que o MediaPipe encontrou a mão), em [`src/treino/treinar_modelos.py`](../src/treino/treinar_modelos.py) e [`src/avaliacao/graficos_modelos.py`](../src/avaliacao/graficos_modelos.py).
 - [x] **Treinar com a base completa:** em 27/11/2026, RF, SVM, SNN e `.task` passaram a usar as 46.262 fotos do Kaggle, no lugar da amostra de 10% usada até outubro.
-- [x] **Retreinar o `.task` guardando o notebook no repositório:** feito em 26/11/2026 com [`notebooks/retreinar_task_py310.ipynb`](../notebooks/retreinar_task_py310.ipynb) (Model Maker, lotes de 32, 100 épocas, só a pasta `train`). O histórico está em [`results/treinos/task.json`](../results/treinos/task.json).
+- [x] **Treinar o `.task` com a base completa e guardar o notebook no repositório:** feito em 26/11/2026 com [`notebooks/treinar_task_modelmaker.ipynb`](../notebooks/treinar_task_modelmaker.ipynb) (Model Maker, lotes de 32, 100 épocas, só a pasta `train`). O histórico está em [`results/treinos/task.json`](../results/treinos/task.json).
 - [x] **Alinhar o texto do TCC ao código:** feito nas versões de novembro do TCC (resumo de 128 números, base dividida pelo próprio dataset, mesmas mãos no treino e no teste).
 - [ ] **Teste com mão nova:** Rubens grava cerca de 30 fotos por letra da própria mão, com fundos e iluminação variados, numa pasta `data/usuario_novo/` que nunca entra no treino nem na escolha de ajustes dos modelos. O resultado passa a ter duas colunas: "teste do dataset (mesmas mãos)" e "usuário novo".
 - [ ] **Validação por grupo no repositório:** trazer a análise de grupos para um script em `src/avaliacao/` (`GroupKFold`), mostrando a média e o pior grupo.
