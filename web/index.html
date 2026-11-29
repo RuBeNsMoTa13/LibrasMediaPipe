@@ -142,6 +142,8 @@ let regions = [];                  // áreas clicáveis do último quadro: [nome
 // A palavra anterior também conta: depois de "tudo", "bem" passa na frente (pares_pt.txt).
 let autocorrectOn = true;
 let suggestion = null;             // { start, word, fixes } esperando a escolha
+let finalSuggestion = false;       // a sugestão veio do modo automático, para a última palavra antes de falar
+let autoChecked = "";              // frase cuja última palavra o modo automático já conferiu
 const PAIRS = new Set();           // "tudo bem", sem acento
 const MAX_SUGGESTIONS = 3, PAIR_BONUS = 1.0;
 const WORDS = new Map();           // palavra sem acento -> [grafia certa, posição: menor = mais comum]
@@ -222,7 +224,38 @@ function acceptSuggestion(i = 0) {
   if (!suggestionValid() || i >= suggestion.fixes.length) return;
   const { start, word, fixes } = suggestion;
   text = text.slice(0, start) + fixes[i] + text.slice(start + word.length);
+  closeSuggestion();
+}
+// Fecha a sugestão (aceita ou dispensada). No modo automático, se ela era da última palavra,
+// a frase é falada logo em seguida; se era do meio da frase, a contagem de 5 s recomeça.
+function closeSuggestion() {
   suggestion = null;
+  autoChecked = text;
+  if (!finalSuggestion && text) lastUpdate = performance.now();
+  finalSuggestion = false;
+}
+function suggestOnSpace() { suggestion = checkLastWord(); finalSuggestion = false; }
+
+// Modo automático: depois de 5 s sem novos sinais, confere a última palavra (que não teve espaço);
+// se houver sugestão, espera a pessoa aceitar ou dispensar antes de falar a frase.
+function autoSpeakStep(now) {
+  // a pessoa voltou a sinalizar ou apagou: a sugestão da última palavra perde o sentido
+  if (finalSuggestion && text !== autoChecked) { suggestion = null; finalSuggestion = false; }
+  if (!(autoSpeak && text && lastUpdate && now - lastUpdate >= LEGEND_CLEAR_MS)) return;
+  if (suggestionValid()) {
+    // espera a escolha se a sugestão é da última palavra; se a pessoa continuou sinalizando depois dela, foi ignorada
+    if (text.trimEnd().length === suggestion.start + suggestion.word.length) {
+      finalSuggestion = true; autoChecked = text;  // ao aceitar ou dispensar, a frase já é falada
+      return;
+    }
+    suggestion = null;
+  }
+  if (!text.endsWith(" ") && autoChecked !== text) {
+    autoChecked = text;
+    suggestion = checkLastWord();
+    if (suggestion) { finalSuggestion = true; return; }
+  }
+  speakAndClear();
 }
 
 async function createRecognizer() {
@@ -251,7 +284,7 @@ function updateText(token, now) {
   if (!t || t === lastSeen) return;
   let changed = false;
   if (["space", "espaco", "espaço"].includes(t)) {
-    if (text && !text.endsWith(" ")) { text += " "; changed = true; suggestion = checkLastWord(); }
+    if (text && !text.endsWith(" ")) { text += " "; changed = true; suggestOnSpace(); }
   } else if (["del", "delete", "apagar", "backspace"].includes(t)) {
     changed = text.length > 0;
     text = text.slice(0, -1);
@@ -328,14 +361,14 @@ const ACTIONS = {
   "thr-": () => setThreshold(threshold - 0.05),
   clear: resetText,
   del: () => { if (text) { text = text.slice(0, -1); lastSeen = null; lastUpdate = performance.now(); } },
-  space: () => { if (text && !text.endsWith(" ")) { text += " "; lastUpdate = performance.now(); suggestion = checkLastWord(); } },
+  space: () => { if (text && !text.endsWith(" ")) { text += " "; lastUpdate = performance.now(); suggestOnSpace(); } },
   hist: () => { showHistory = !showHistory; histScroll = 0; },
   full: toggleFullscreen,
   model: () => {}, // na web só existe o .task
   accept0: () => acceptSuggestion(0),
   accept1: () => acceptSuggestion(1),
   accept2: () => acceptSuggestion(2),
-  dismiss: () => { suggestion = null; },
+  dismiss: () => { if (suggestion) closeSuggestion(); },
   autocorrect: () => { autocorrectOn = !autocorrectOn; suggestion = null; },
 };
 
@@ -648,7 +681,7 @@ function loop() {
     }
 
     // Modo automático: fala e limpa a legenda após 5 s sem novos sinais (como no desktop)
-    if (autoSpeak && text && lastUpdate && now - lastUpdate >= LEGEND_CLEAR_MS) speakAndClear();
+    autoSpeakStep(now);
 
     if (!suggestionValid()) suggestion = null; // a palavra foi apagada ou a frase foi falada
 
@@ -723,7 +756,7 @@ document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (k === "h") { toggleHelp(); return; }
-  if (k === "escape") { if (showHelp) toggleHelp(false); else suggestion = null; return; }
+  if (k === "escape") { if (showHelp) toggleHelp(false); else ACTIONS.dismiss(); return; }
   if (showHelp) return;
   if (e.target.tagName === "BUTTON" && (k === " " || k === "enter")) return; // deixa o botão Iniciar funcionar
   if (k === "q") { stopCamera(); return; }
