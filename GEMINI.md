@@ -6,7 +6,7 @@ Este documento consolida a arquitetura, as convenções e os modos de operação
 
 ## 1. Visão Geral e Objetivo
 
-* **Objetivo acadêmico:** reconhecer em tempo real as letras do alfabeto manual da Língua Brasileira de Sinais (LIBRAS) e comparar quatro classificadores sobre a mesma base. O primeiro é o modelo pronto do MediaPipe (`models/gesture_recognizer.task`), treinado no Google Colab com o MediaPipe Model Maker (`notebooks/treinar_task_modelmaker.ipynb`). Os outros três são treinados neste repositório: Random Forest, SVM e uma rede neural de impulsos (SNN, do inglês *Spiking Neural Network*). Os três classificam o mesmo "resumo" de 128 números da mão que o `.task` usa por dentro, para que a comparação seja justa.
+* **Objetivo acadêmico:** reconhecer em tempo real as letras do alfabeto manual da Língua Brasileira de Sinais (LIBRAS) e comparar quatro classificadores sobre a mesma base. O primeiro é o modelo pronto do MediaPipe (`models/gesture_recognizer.task`), treinado no Google Colab com o MediaPipe Model Maker. Os outros três são treinados neste repositório: Random Forest, SVM e uma rede neural de impulsos (SNN, do inglês *Spiking Neural Network*). Os três classificam o mesmo "resumo" de 128 números da mão que o `.task` usa por dentro, para que a comparação seja justa.
 * **Letras:** 21 letras, as que existem no dataset: A B C D E F G I L M N O P Q R S T U V W Y.
 * **Entrada de dados:** imagens da webcam (nas aplicações) e fotos 64x64 do dataset williansoliveira/libras do Kaggle (46.262 fotos, baixadas pelo `kagglehub`; não ficam no repositório) no treino e na avaliação.
 * **Extração de atributos:** o MediaPipe encontra a mão e devolve 21 pontos (landmarks) na imagem, os mesmos 21 pontos em 3D, em metros, e se a mão é direita ou esquerda. A rede `gesture_embedder`, que vem dentro do `.task`, transforma essas informações no resumo de 128 números (`src/classificadores/resumo.py`).
@@ -75,8 +75,6 @@ LibrasMediaPipe/
 ├── .gitattributes                      # Git LFS para o .task (os .pkl e .pt ficam no git normal)
 ├── .gitignore
 │
-├── notebooks/                          # Treino do .task e dos outros modelos (historico/: treino original)
-│
 ├── models/
 │   ├── gesture_recognizer.task         # Modelo do MediaPipe Model Maker, treinado no Colab
 │   ├── rf_libras.pkl                   # Random Forest
@@ -84,11 +82,10 @@ LibrasMediaPipe/
 │   └── snn_libras.pt                   # SNN
 │
 ├── results/
-│   ├── figures/                        # Gráficos (lista na seção 4.4)
+│   ├── figures/                        # 12 gráficos (lista na seção 4.4)
 │   └── tables/                         # Cache resumo_libras_kaggle.npz (ignorado pelo git)
 │
 ├── web/
-│   ├── palavras_pt.txt, pares_pt.txt   # Listas do corretor
 │   └── index.html                      # App no navegador (MediaPipe JS), publicado no Space estático
 │
 ├── src/
@@ -97,17 +94,13 @@ LibrasMediaPipe/
 │   │   ├── classicos.py                # Carrega o Random Forest e o SVM salvos, para o app
 │   │   └── snn.py                      # Arquitetura e carregamento da SNN
 │   ├── desktop/
-│   │   ├── corretor.py                 # Corretor automático das palavras
-│   │   ├── hud.py                      # Desenho da interface
 │   │   └── detectar_libras.py          # App da webcam: OpenCV, soletração, voz e troca de modelo
 │   ├── treino/
 │   │   └── treinar_modelos.py          # Treina RF, SVM e SNN, salva em models/ e imprime a tabela do TCC
 │   └── avaliacao/
 │       ├── graficos_modelos.py         # Gráficos de comparação dos quatro modelos
-│       ├── matriz_confusao_task.py     # Matriz de confusão do .task
-│       ├── grafico_resumo.py           # Gráfico do resumo de 128 números
-│       ├── grafico_tsne.py             # Gráfico t-SNE das letras
-│       └── curvas_treino_task.py       # Curvas do treino do .task no Colab
+│       ├── matriz_confusao_task.py     # Matriz de confusão do .task (Figura 18 do TCC)
+│       └── curvas_treino_task.py       # Curvas do treino do .task no Colab (Figuras 16 e 17 do TCC)
 │
 ├── docs/
 │   ├── README.md                       # Índice da documentação
@@ -151,20 +144,18 @@ python src/treino/treinar_modelos.py
 # Gera os gráficos de comparação dos quatro modelos e as matrizes de RF, SVM e SNN:
 python src/avaliacao/graficos_modelos.py
 
-# Matriz de confusão do .task em todas as fotos de teste:
+# Matriz de confusão do .task em todas as fotos de teste (Figura 18):
 python src/avaliacao/matriz_confusao_task.py
 
-# Desenha as curvas de acurácia e perda do treino do .task no Colab:
+# Desenha as curvas de acurácia e perda do treino do .task no Colab (Figuras 16 e 17):
 python src/avaliacao/curvas_treino_task.py
 ```
 
 ### 4.4. Gráficos em `results/figures/` e o script que gera cada um
 | Gráfico | Script |
 | :--- | :--- |
-| `task_curva_acuracia.png`, `task_curva_perda.png` | `src/avaliacao/curvas_treino_task.py` (a partir de `results/treinos/task.json`) |
+| `task_curva_acuracia.png`, `task_curva_perda.png` | `src/avaliacao/curvas_treino_task.py` (histórico em `results/treinos/task.json`) |
 | `matriz_confusao_task.png` | `src/avaliacao/matriz_confusao_task.py` |
-| `tsne_letras.png` | `src/avaliacao/grafico_tsne.py` |
-| `resumo_128.png` | `src/avaliacao/grafico_resumo.py` |
 | `matriz_confusao_rf.png`, `matriz_confusao_svm.png`, `matriz_confusao_snn.png`, `snn_curva_perda.png`, `snn_curva_acuracia.png`, `comparacao_modelos.png`, `f1_por_letra.png`, `distribuicao_amostras.png`, `deteccao_maos_por_letra.png` | `src/avaliacao/graficos_modelos.py` |
 
 ---

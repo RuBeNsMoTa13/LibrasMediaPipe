@@ -53,7 +53,7 @@ As fotos vêm do dataset do Kaggle `williansoliveira/libras`, que já vem dividi
 
 ### 2.1 O caminho de uma imagem até a letra
 
-1. **Imagem.** No treino, uma foto do dataset. No app desktop, cada frame da webcam é espelhado antes de tudo ([`detectar_libras.py`, linha 407](../../src/desktop/detectar_libras.py#L407)); a versão web faz o mesmo.
+1. **Imagem.** No treino, uma foto do dataset. No app desktop, cada frame da webcam é espelhado antes de tudo ([`detectar_libras.py`](../../src/desktop/detectar_libras.py), com `cv2.flip`); a versão web faz o mesmo.
 2. **O MediaPipe acha a mão** e devolve, da primeira mão encontrada: os 21 landmarks na imagem (de 0 a 1), os mesmos 21 pontos em 3D (em metros, centrados na mão) e a probabilidade de ser a mão direita. **Fotos sem mão encontrada ficam fora do treino e do teste** (`_extrair_pasta` em [`resumo.py`](../../src/classificadores/resumo.py)).
 3. **Resumo de 128 números.** Os landmarks passam pela rede `gesture_embedder.tflite`, lida de dentro do próprio `.task` (`carregar_rede` e `resumir` em [`resumo.py`](../../src/classificadores/resumo.py)). **É essa rede do Google que ajusta posição e tamanho da mão.** O projeto não normaliza os landmarks por conta própria em nenhum classificador.
 4. **Classificação**, de dois jeitos: **(a)** o próprio `.task`, que passa o resumo pela pequena camada treinada no Colab (seção 3); ou **(b)** Random Forest, SVM ou SNN, que recebem exatamente o mesmo resumo. Os quatro modelos partem, portanto, da mesma base.
@@ -68,7 +68,7 @@ O app ao vivo usa a mesma função de resumo do treino, então treino e uso real
 | Random Forest | Nenhum (árvores de decisão não precisam) | 100 árvores, semente 42; o resto no padrão do scikit-learn | [`treinar_modelos.py`, linha 149](../../src/treino/treinar_modelos.py#L149) |
 | SVM | `StandardScaler`, que deixa cada número com média 0 e desvio 1, calculado só no treino | Kernel RBF, `C=1` e `gamma='scale'` (padrões do scikit-learn), `probability=True` para o app mostrar a confiança | [`treinar_modelos.py`, linha 152](../../src/treino/treinar_modelos.py#L152) |
 | SNN (snnTorch) | Padronização à mão com média e desvio do treino, guardados em `snn_libras.pt` | Entrada com os 128 números do resumo, duas camadas escondidas de 128 neurônios LIF e uma camada de saída com 21 neurônios LIF, uma por letra (decaimento 0,9); 25 passos de tempo; Adam com taxa 0,002; 50 épocas; lotes de 64; perda `mse_count_loss` (80% de disparos na letra certa, 10% nas outras) | [`treinar_modelos.py`, linhas 56 a 71](../../src/treino/treinar_modelos.py#L56-L71); [`snn.py`](../../src/classificadores/snn.py) |
-| MediaPipe `.task` | Feito dentro do `.task` | Ver seção 3 | [`notebooks/treinar_task_modelmaker.ipynb`](../../notebooks/treinar_task_modelmaker.ipynb) |
+| MediaPipe `.task` | Feito dentro do `.task` | Ver seção 3 | [`notebooks/treinar_task_model_maker.ipynb`](../../notebooks/treinar_task_model_maker.ipynb) |
 
 Na SNN (rede neural de impulsos), cada neurônio "dispara" ou não a cada passo de tempo, como um neurônio biológico. O neurônio LIF (do inglês *leaky integrate-and-fire*) acumula o sinal que recebe, perde aos poucos parte do que acumulou (o decaimento) e dispara quando passa de um limite. A letra escolhida é a do neurônio de saída que disparou mais vezes nos 25 passos.
 
@@ -78,7 +78,7 @@ Na SNN (rede neural de impulsos), cada neurônio "dispara" ou não a cada passo 
 
 ## 3. Como o `.task` foi treinado
 
-O `.task` foi treinado em 26/11/2026 no Google Colab com o MediaPipe Model Maker 0.2.1.4 (Python 3.10), pelo notebook [`notebooks/treinar_task_modelmaker.ipynb`](../../notebooks/treinar_task_modelmaker.ipynb). O histórico e as métricas estão em [`results/treinos/task.json`](../../results/treinos/task.json).
+O `.task` foi treinado em 26/11/2026 no Google Colab com o MediaPipe Model Maker 0.2.1.4 (Python 3.10), pelo notebook [`notebooks/treinar_task_model_maker.ipynb`](../../notebooks/treinar_task_model_maker.ipynb). O histórico e as métricas estão em [`results/treinos/task.json`](../../results/treinos/task.json).
 
 * O `.task` é um arquivo compactado com o detector de mão, a rede `gesture_embedder.tflite` (fixa, do Google), um classificador de 8 gestos padrão do Google (não usado) e o `custom_gesture_classifier.tflite`, **a única parte treinada no Colab**.
 * Essa parte é pequena: `BatchNormalization`, `ReLU`, *dropout* de 0,05 e uma camada `Dense` com 22 saídas (as 21 letras mais `none`, que o Model Maker sempre cria). É o que o Model Maker monta com `layer_widths=[]`, ou seja, **sem camadas ocultas**.
@@ -86,7 +86,7 @@ O `.task` foi treinado em 26/11/2026 no Google Colab com o MediaPipe Model Maker
 * Fotos: só a pasta `train` do dataset, espelhada e depois sorteada em 90% para treino e 10% para validação (61.125 e 6.792 mãos). A pasta `test` não entrou no treino.
 * Na última época, o `.task` acertou 98,8% no treino e 99,8% na validação.
 
-A versão anterior do `.task` tinha sido treinada com o padrão do Model Maker (lotes de 2 e 10 épocas) e acertava menos (cerca de 89%) até nas próprias fotos de treino. Com o treino mais longo, esse problema deixou de existir.
+A versão de 2025 do `.task` tinha sido treinada com o padrão do Model Maker (lotes de 2 e 10 épocas) e acertava menos (cerca de 89%) até nas próprias fotos de treino. Com o treino mais longo, esse problema deixou de existir.
 
 ---
 

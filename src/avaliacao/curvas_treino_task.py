@@ -1,8 +1,8 @@
 """
-Curvas de acurácia e perda do treino do gesture_recognizer.task.
+Curvas de acurácia e perda do treino do gesture_recognizer.task (Figuras 16 e 17 do TCC).
 
 O .task é treinado no Google Colab com o MediaPipe Model Maker
-(notebooks/treinar_task_modelmaker.ipynb). O treino está anotado em
+(notebooks/treinar_task_model_maker.ipynb). O treino está anotado em
 results/treinos/task.json, com a perda e a acurácia de cada época; este script
 só lê esse registro e desenha os gráficos, não treina nada.
 

@@ -1,6 +1,6 @@
 """
 Matriz de confusão e relatório de classificação do gesture_recognizer.task
-nas fotos de teste do dataset do Kaggle.
+(Figura 18 do TCC) nas fotos de teste do dataset do Kaggle.
 
 Passa TODAS as fotos de teste pelo .task. Quando o MediaPipe não encontra a
 mão, a previsão conta como "Nenhum" (erro). Por isso a acurácia aqui

@@ -1,5 +1,5 @@
 """
-Gera a figura do resumo de 128 números da mão.
+Gera a figura do resumo de 128 números da mão (Figura 14 do TCC).
 
 O resumo é a saída da rede gesture_embedder do Google, que vem dentro do
 gesture_recognizer.task (ver src/classificadores/resumo.py). Para cada letra
