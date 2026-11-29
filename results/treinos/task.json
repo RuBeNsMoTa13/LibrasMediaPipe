@@ -1,5 +1,5 @@
 {
-  "descricao": "Treino do models/gesture_recognizer.task com o MediaPipe Model Maker 0.2.1.4 no Google Colab (Python 3.10), feito em 26/11/2026 com notebooks/retreinar_task_py310.ipynb, na base completa do Kaggle. O histórico e as métricas vêm do resultado_task.json gerado pelo notebook.",
+  "descricao": "Treino do models/gesture_recognizer.task com o MediaPipe Model Maker 0.2.1.4 no Google Colab (Python 3.10), feito em 26/11/2026 com notebooks/treinar_task_model_maker.ipynb, na base completa do Kaggle. O histórico e as métricas vêm do resultado_task.json gerado pelo notebook.",
   "data": "2026-11-26",
   "dataset": "Kaggle williansoliveira/libras (46.262 fotos)",
   "divisao": "train -> 90% treino / 10% validação; test só para avaliar (fotos de treino espelhadas antes do sorteio)",
