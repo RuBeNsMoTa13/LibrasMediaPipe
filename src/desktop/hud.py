@@ -1,8 +1,10 @@
 """HUD do app desktop: a webcam ocupa a tela toda e os controles ficam pequenos por cima.
 
 É o mesmo desenho da versão web (web/index.html), feito com OpenCV (formas) e Pillow (textos).
-Tudo é desenhado num quadro de 1280x720. draw_hud devolve as áreas clicáveis, para o
-detectar_libras.py saber qual botão o mouse apertou.
+As posições são pensadas num quadro de 1280x720, mas o desenho é feito na resolução real
+do quadro (por exemplo 1920x1080 em tela cheia): tudo é multiplicado pela escala, então
+textos e ícones saem nítidos em vez de esticados. draw_hud devolve as áreas clicáveis já
+em pixels do quadro, para o detectar_libras.py saber qual botão o mouse apertou.
 """
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -43,6 +45,12 @@ FONT_FILES = {
            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"],
 }
 _fonts = {}
+_S = 1.0  # escala do quadro em relação a 1280x720 (definida a cada draw_hud)
+
+
+def _p(v):
+    """Coordenada do layout (1280x720) em pixels do quadro."""
+    return int(round(v * _S))
 
 
 def _font(size, bold=False):
@@ -104,9 +112,10 @@ class _Texts:
 
     @staticmethod
     def width(s, size, bold=False):
-        f = _font(size, bold)
+        """Largura do texto em unidades do layout (1280x720), medida na fonte do tamanho real."""
+        f = _font(max(6, round(size * _S)), bold)
         if f is not None:
-            return f.getlength(s)
+            return f.getlength(s) / _S
         scale = size / 30
         return cv2.getTextSize(s, cv2.FONT_HERSHEY_DUPLEX, scale, 1)[0][0]
 
@@ -120,11 +129,11 @@ class _Texts:
             pil = Image.fromarray(frame)
             draw = ImageDraw.Draw(pil)
             for x, y, s, size, color, bold, anchor in self.items:
-                draw.text((x, y), s, font=_font(size, bold), fill=color, anchor=anchor)
+                draw.text((x * _S, y * _S), s, font=_font(max(6, round(size * _S)), bold), fill=color, anchor=anchor)
             frame[:] = np.asarray(pil)
         else:
             for x, y, s, size, color, bold, anchor in self.items:
-                scale = size / 30
+                x, y, scale = x * _S, y * _S, size * _S / 30
                 (tw, th), _ = cv2.getTextSize(s, cv2.FONT_HERSHEY_DUPLEX, scale, 1)
                 if anchor[0] == "r":
                     x -= tw
@@ -136,8 +145,8 @@ class _Texts:
 
 
 def rrect(img, x1, y1, x2, y2, r, color):
-    """Retângulo de cantos arredondados, preenchido."""
-    x1, y1, x2, y2 = int(x1), int(y1), int(x2), int(y2)
+    """Retângulo de cantos arredondados, preenchido (coordenadas do layout 1280x720)."""
+    x1, y1, x2, y2, r = _p(x1), _p(y1), _p(x2), _p(y2), _p(r)
     r = int(min(r, (x2 - x1) // 2, (y2 - y1) // 2))
     cv2.rectangle(img, (x1 + r, y1), (x2 - r, y2), color, -1)
     cv2.rectangle(img, (x1, y1 + r), (x2, y2 - r), color, -1)
@@ -162,7 +171,17 @@ ICONS = {
 }
 
 
+def line(img, p1, p2, color, thickness=1, arrow=False):
+    """Linha (ou seta) com coordenadas do layout 1280x720."""
+    a, b, t = (_p(p1[0]), _p(p1[1])), (_p(p2[0]), _p(p2[1])), max(1, _p(thickness))
+    if arrow:
+        cv2.arrowedLine(img, a, b, color, t, cv2.LINE_AA, tipLength=0.4)
+    else:
+        cv2.line(img, a, b, color, t, cv2.LINE_AA)
+
+
 def draw_icon(img, name, x, y, size, color, thickness=2):
+    x, y, size, thickness = x * _S, y * _S, size * _S, max(1, _p(thickness))
     s = size / 24
     for part in ICONS[name]:
         if part[0] == "poly":
@@ -178,11 +197,12 @@ def draw_icon(img, name, x, y, size, color, thickness=2):
 def draw_hand(frame, landmarks, connections, accent=ACCENT):
     """Esqueleto da mão: linhas claras e pontos na cor de destaque."""
     h, w = frame.shape[:2]
+    k = h / H
     pts = [(int(p.x * w), int(p.y * h)) for p in landmarks]
     for a, b in connections:
-        cv2.line(frame, pts[a], pts[b], (225, 225, 225), 2, cv2.LINE_AA)
+        cv2.line(frame, pts[a], pts[b], (225, 225, 225), max(2, round(2 * k)), cv2.LINE_AA)
     for p in pts:
-        cv2.circle(frame, p, 5, accent, -1, cv2.LINE_AA)
+        cv2.circle(frame, p, max(4, round(5 * k)), accent, -1, cv2.LINE_AA)
 
 
 def _fit_tail(s, size, max_w):
@@ -203,7 +223,10 @@ def _fit_head(s, size, max_w):
 
 
 def draw_hud(frame, st: HudState, accent=ACCENT):
-    """Desenha o HUD sobre o quadro (1280x720, BGR) e devolve [(nome, (x1, y1, x2, y2))] clicáveis."""
+    """Desenha o HUD sobre o quadro (BGR, 16:9, de qualquer tamanho: 1280x720, 1920x1080...)
+    e devolve [(nome, (x1, y1, x2, y2))] clicáveis, em pixels do quadro."""
+    global _S
+    _S = frame.shape[0] / H
     regions = []
     texts = _Texts()
     overlay = frame.copy()      # cartões semitransparentes: desenhados aqui e misturados de uma vez
@@ -268,7 +291,7 @@ def draw_hud(frame, st: HudState, accent=ACCENT):
             texts.add(hx1 + 14, hy1 + 32 + 20, "As frases faladas aparecem aqui", 13, MUTED)
         for i, (phrase, hour) in enumerate(visible):
             ry = hy1 + 32 + i * row_h
-            solids.append(lambda f, ry=ry: cv2.line(f, (hx1 + 10, ry), (hx2 - 10, ry), LINE, 1, cv2.LINE_AA))
+            solids.append(lambda f, ry=ry: line(f, (hx1 + 10, ry), (hx2 - 10, ry), LINE))
             texts.add(hx1 + 14, ry + 16, _fit_head(phrase, 15, hw - 14 - 50), 15, TEXT)
             texts.add(hx1 + 14, ry + 33, hour, 11, MUTED)
             rx1, ry1 = hx2 - 10 - 32, ry + 6
@@ -277,7 +300,7 @@ def draw_hud(frame, st: HudState, accent=ACCENT):
             regions.append((("repeat", scroll + i), (rx1, ry1, rx1 + 32, ry1 + 32)))
         if footer_h:
             fy = hy1 + 32 + rows_h
-            solids.append(lambda f, fy=fy: cv2.line(f, (hx1 + 10, fy), (hx2 - 10, fy), LINE, 1, cv2.LINE_AA))
+            solids.append(lambda f, fy=fy: line(f, (hx1 + 10, fy), (hx2 - 10, fy), LINE))
             shown_to = scroll + len(visible)
             texts.add(hx1 + 14, fy + 14, f"{scroll + 1}–{shown_to} de {n} · role com o mouse", 11, MUTED)
 
@@ -338,10 +361,9 @@ def draw_hud(frame, st: HudState, accent=ACCENT):
         texts.add(x, smid, "corretor", 12, MUTED, True)
         x += lab_w + 12
         texts.add(x, smid, typed, 16, SOFT)
-        solids.append(lambda f, x=x: cv2.line(f, (int(x), int(smid)), (int(x + typed_w), int(smid)), SOFT, 1, cv2.LINE_AA))
+        solids.append(lambda f, x=x: line(f, (x, smid), (x + typed_w, smid), SOFT))
         x += typed_w + 10
-        solids.append(lambda f, x=x: cv2.arrowedLine(f, (int(x), int(smid)), (int(x + 16), int(smid)), MUTED, 2,
-                                                       cv2.LINE_AA, tipLength=0.4))
+        solids.append(lambda f, x=x: line(f, (x, smid), (x + 16, smid), MUTED, 2, arrow=True))
         x += 16 + 12
         for i, (fix, key, ow) in enumerate(options):
             bg, fg, kc = (accent, DARK, DARK) if i == 0 else (BUTTON, TEXT, MUTED)
@@ -393,14 +415,18 @@ def draw_hud(frame, st: HudState, accent=ACCENT):
 
     if st.show_help:
         return draw_help(frame, st.shortcuts, accent)
-    return regions
+    return _to_pixels(regions)
+
+
+def _to_pixels(regions):
+    return [(name, tuple(_p(v) for v in box)) for name, box in regions]
 
 
 def draw_help(frame, shortcuts, accent=ACCENT):
     """Manual de atalhos no meio da tela (o reconhecimento fica pausado enquanto está aberto)."""
     texts = _Texts()
     dim = frame.copy()
-    cv2.rectangle(dim, (0, 0), (W, H), (13, 10, 8), -1)
+    cv2.rectangle(dim, (0, 0), (frame.shape[1], frame.shape[0]), (13, 10, 8), -1)
     cv2.addWeighted(dim, 0.78, frame, 0.22, 0, dst=frame)
     mw = 600
     mh = 84 + len(shortcuts) * 32 + 44
@@ -418,7 +444,7 @@ def draw_help(frame, shortcuts, accent=ACCENT):
         texts.add(x1 + 28 + 160, ry, desc, 16, TEXT)
     texts.add(x1 + 28, y2 - 26, "O reconhecimento fica pausado enquanto o manual está aberto.", 13, MUTED)
     texts.flush(frame)
-    return [("modal", (x1, y1, x2, y2)), ("close_help", close)]
+    return _to_pixels([("modal", (x1, y1, x2, y2)), ("close_help", close)])
 
 
 def hit(regions, x, y):

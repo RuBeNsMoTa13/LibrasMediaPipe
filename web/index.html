@@ -545,6 +545,17 @@ function drawHud(gesture, progress, now) {
 }
 
 // Ponto do clique em coordenadas do canvas (1280x720), também em tela cheia (object-fit: contain)
+// O desenho usa coordenadas de 1280x720, mas o canvas tem os pixels reais da tela
+// (tamanho na página × devicePixelRatio, também em tela cheia): o HUD sai nítido em vez de esticado.
+function fitCanvas() {
+  const r = canvas.getBoundingClientRect();
+  const k = Math.max(1, Math.min(r.width / W, r.height / H) * (window.devicePixelRatio || 1));
+  const bw = Math.round(W * k), bh = Math.round(H * k);
+  if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
+  ctx.setTransform(bw / W, 0, 0, bh / H, 0, 0);
+  ctx.imageSmoothingQuality = "high";
+}
+
 function canvasPoint(e) {
   const r = canvas.getBoundingClientRect();
   const scale = Math.min(r.width / W, r.height / H);
@@ -577,6 +588,7 @@ function loop() {
     inferMs = inferMs * 0.9 + (performance.now() - t0) * 0.1;
 
     // Quadro redimensionado para 1280x720, como o cv2.resize do desktop
+    fitCanvas();
     ctx.drawImage(frameCanvas, 0, 0, W, H);
     const hands = result.landmarks ?? [];
     hands.forEach(drawHand);
