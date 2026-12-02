@@ -1,6 +1,6 @@
 <!-- Este é o README que o GitHub mostra. O README.md da raiz existe para o Hugging Face Space (precisa do bloco de configuração no topo). -->
 
-# Reconhecimento do Alfabeto Manual de Libras em Tempo Real 🤟
+# Reconhecimento do Alfabeto Manual de Libras em Tempo Real 
 
 > **Trabalho de Conclusão de Curso (TCC) em Ciência de Dados e Inteligência Artificial**  
 > Reconhecimento em tempo real das letras do alfabeto manual da Língua Brasileira de Sinais (LIBRAS) pela webcam, usando o Google MediaPipe para encontrar a mão e quatro classificadores para dizer qual letra ela está fazendo.
