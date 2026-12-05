@@ -392,6 +392,7 @@ As ideias abaixo vieram do próprio TCC e da banca na defesa (4/12/2026). Elas *
 **Ideias do TCC para o reconhecimento**
 * **Letras com movimento (H, J, K, X, Z e Ç):** usar uma sequência de quadros do vídeo, e não uma foto parada, com redes que entendem ordem no tempo, como **LSTM** ou **Transformer**. O MediaPipe continua sendo usado para achar os pontos da mão em cada quadro.
 * **Palavras e frases em Libras:** depois das letras com movimento, gravar vídeos de sinais de palavras e treinar o mesmo tipo de modelo. O Transformer costuma precisar de mais dados do que a LSTM.
+* **Mão encontrada onde não tem mão:** às vezes o próprio MediaPipe marca os 21 pontos em outra parte do corpo, como o rosto (aparece no vídeo de demonstração, por volta de 1 min 15 s). O erro vem do detector de mãos do MediaPipe, não dos classificadores. Caminhos para reduzir: subir a confiança mínima de detecção da mão, ignorar a "mão" que cair em cima do rosto (usando o detector de rosto do próprio MediaPipe) ou treinar uma classe "não é mão" com esses casos.
 * **Pessoas fora do treino:** a maior queda de acerto aparece com mãos que o modelo nunca viu (Tabela 4 do TCC), então gravar mais pessoas, com peles, fundos e luzes diferentes, é o que mais deve ajudar.
 
 ---
