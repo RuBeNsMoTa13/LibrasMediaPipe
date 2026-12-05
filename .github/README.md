@@ -22,7 +22,9 @@ O vídeo completo, em velocidade normal, mostra o aplicativo desktop com o model
 
 [![Vídeo de demonstração do aplicativo](demonstracao_capa.jpg)](../demonstracao_app.mp4)
 
-<!-- Para o vídeo tocar aqui mesmo: edite este arquivo no site do GitHub, arraste o demonstracao_app.mp4 para cá e salve. O GitHub troca pelo link do player. -->
+
+https://github.com/user-attachments/assets/4f34362c-51cf-4ace-a8a1-a149486eb0b5
+
 
 ---
 
