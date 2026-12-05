@@ -5,9 +5,29 @@
 > **Trabalho de Conclusão de Curso (TCC) em Ciência de Dados e Inteligência Artificial**  
 > Reconhecimento em tempo real das letras do alfabeto manual da Língua Brasileira de Sinais (LIBRAS) pela webcam, usando o Google MediaPipe para encontrar a mão e quatro classificadores para dizer qual letra ela está fazendo.
 
+> ✅ **TCC defendido e aprovado em 4 de dezembro de 2026.** Este repositório fica como registro do trabalho entregue e não recebe mais atualizações.
+
+| | |
+| :--- | :--- |
+| 🎓 **TCC completo (PDF)** | [TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf](../TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf) |
+| 🖥️ **Apresentação da defesa** | [PowerPoint (.pptx)](../Apresentacao_TCC_Rubens_Mota_Libras_2026.pptx) · [PDF](../Apresentacao_TCC_Rubens_Mota_Libras_2026.pdf) |
+| 🎬 **Vídeo de demonstração** | [demonstracao_app.mp4](../demonstracao_app.mp4) (1 min 58 s, velocidade normal) |
+| 🌐 **Testar no navegador** | <https://rubensmota13-librasmediapipe.static.hf.space> |
+
+---
+
+## 🎬 Demonstração
+
+O vídeo completo, em velocidade normal, mostra o aplicativo desktop com o modelo `.task` escrevendo as frases "oi", "tudo bem", "eu amo você" e "bom dia", com o histórico de frases, o corretor automático e a voz. No fim, as letras F e T são testadas trocando de modelo (tecla M).
+
+[![Vídeo de demonstração do aplicativo](demonstracao_capa.jpg)](../demonstracao_app.mp4)
+
+<!-- Para o vídeo tocar aqui mesmo: edite este arquivo no site do GitHub, arraste o demonstracao_app.mp4 para cá e salve. O GitHub troca pelo link do player. -->
+
 ---
 
 ## 📌 Sumário
+* [Demonstração](#-demonstração)
 * [Visão Geral](#-visão-geral)
 * [Ambientes de Execução](#-ambientes-de-execução)
 * [Pipeline de Inteligência Artificial](#-pipeline-de-inteligência-artificial)
@@ -15,6 +35,7 @@
 * [Instalação e Pré-requisitos](#-instalação-e-pré-requisitos)
 * [Como Executar](#-como-executar)
 * [Resultados e Benchmarks](#-resultados-e-benchmarks)
+* [Trabalhos Futuros](#-trabalhos-futuros)
 * [Documentação Técnica Completa](#-documentação-técnica-completa)
 * [Autoria e Informações Acadêmicas](#-autoria-e-informações-acadêmicas)
 
@@ -132,7 +153,12 @@ RF, SVM e SNN são treinados por [`src/treino/treinar_modelos.py`](../src/treino
 
 ```
 LibrasMediaPipe/
-├── README.md                           # Este arquivo (o cabeçalho no topo configura o Space)
+├── TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf  # Texto completo do TCC
+├── Apresentacao_TCC_Rubens_Mota_Libras_2026.pptx  # Slides da defesa (PowerPoint)
+├── Apresentacao_TCC_Rubens_Mota_Libras_2026.pdf   # Os mesmos slides em PDF
+├── demonstracao_app.mp4                # Vídeo de demonstração do app (velocidade normal)
+├── README.md                           # README curto, com o cabeçalho que configura o Space do Hugging Face
+├── .github/README.md                   # Este arquivo (o README que o GitHub mostra)
 ├── GEMINI.md                           # Diretrizes do projeto para o assistente Gemini
 ├── requirements.txt                    # Todas as dependências Python do projeto
 ├── .gitattributes                      # Coloca o .task no Git LFS
@@ -179,7 +205,6 @@ LibrasMediaPipe/
 │
 └── docs/                               # Documentação técnica do TCC
     ├── README.md                       # Índice da documentação
-    ├── TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf  # Texto completo do TCC
     ├── todo.md                         # Lista de tarefas (backlog)
     ├── ambientes/
     │   └── versao-web-navegador.md     # Como a versão web foi refeita no navegador
@@ -355,11 +380,27 @@ Todos ficam em [`results/figures/`](../results/figures).
 
 ---
 
+## 🔭 Trabalhos Futuros
+
+As ideias abaixo vieram do próprio TCC e da banca na defesa (4/12/2026). Elas **não foram implementadas** neste repositório; ficam como ponto de partida para um projeto novo.
+
+**Ideias da banca para a escrita**
+* **Espaço automático por gesto:** hoje o espaço entre palavras é dado pelo teclado ou pelo botão. A sugestão é dar o espaço com um gesto do rosto, por exemplo piscar o olho com força (o MediaPipe também marca pontos do rosto e consegue medir quando o olho fecha).
+* **Corretor que não depende do espaço:** hoje o corretor automático só confere a palavra quando a pessoa dá espaço. A ideia é ele ir conferindo enquanto a palavra está sendo soletrada.
+* **Sugerir a palavra durante a soletração:** como o teclado do celular faz, o aplicativo mostraria as palavras mais prováveis a partir das primeiras letras, e a pessoa escolheria uma sem precisar soletrar até o fim.
+
+**Ideias do TCC para o reconhecimento**
+* **Letras com movimento (H, J, K, X, Z e Ç):** usar uma sequência de quadros do vídeo, e não uma foto parada, com redes que entendem ordem no tempo, como **LSTM** ou **Transformer**. O MediaPipe continua sendo usado para achar os pontos da mão em cada quadro.
+* **Palavras e frases em Libras:** depois das letras com movimento, gravar vídeos de sinais de palavras e treinar o mesmo tipo de modelo. O Transformer costuma precisar de mais dados do que a LSTM.
+* **Mão encontrada onde não tem mão:** às vezes o próprio MediaPipe marca os 21 pontos em outra parte do corpo, como o rosto (aparece no vídeo de demonstração, por volta de 1 min 15 s). O erro vem do detector de mãos do MediaPipe, não dos classificadores. Caminhos para reduzir: subir a confiança mínima de detecção da mão, ignorar a "mão" que cair em cima do rosto (usando o detector de rosto do próprio MediaPipe) ou treinar uma classe "não é mão" com esses casos.
+* **Pessoas fora do treino:** a maior queda de acerto aparece com mãos que o modelo nunca viu (Tabela 4 do TCC), então gravar mais pessoas, com peles, fundos e luzes diferentes, é o que mais deve ajudar.
+
+---
+
 ## 📚 Documentação Técnica Completa
 
-Para entender a metodologia, as decisões de arquitetura e as tarefas pendentes do TCC, consulte a pasta `docs/`:
+O texto completo do TCC está na raiz do repositório ([PDF](../TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf)). A pasta `docs/` guarda as notas técnicas escritas durante o projeto:
 
-* 🎓 **[Texto completo do TCC (PDF)](../docs/TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf)**
 * 📖 **[Índice da documentação técnica](../docs/README.md)**
 * 🔬 **[Metodologia e limitações da avaliação](../docs/avaliacao/metodologia-e-limitacoes.md)**
 * 🌐 **[Versão web no navegador: por que a versão antiga lagava e por que a nova funciona](../docs/ambientes/versao-web-navegador.md)**
@@ -371,7 +412,7 @@ Para entender a metodologia, as decisões de arquitetura e as tarefas pendentes 
 ## 👨‍💻 Autoria e Informações Acadêmicas
 
 * **Curso:** Bacharelado em Ciência de Dados e Inteligência Artificial
-* **Título:** Reconhecimento do Alfabeto Manual de Libras em Tempo Real com MediaPipe e Aprendizado por Transferência ([PDF](../docs/TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf))
+* **Título:** Reconhecimento do Alfabeto Manual de Libras em Tempo Real com MediaPipe e Aprendizado por Transferência ([PDF](../TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf))
 * **Instituição:** Universidade de Sorocaba (UNISO), 2026
 * **Orientador:** Prof. Dr. Denicezar Angelo Baldo
 * **Autor:** Rubens Gustavo Vieira Mota
