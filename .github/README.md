@@ -1,4 +1,4 @@
-<!-- Este é o README que o GitHub mostra. O README.md da raiz existe para o Hugging Face Space (precisa do bloco de configuração no topo). -->
+<!-- Este é o README que o GitHub mostra. O README.md da raiz tem o mesmo texto, com o bloco de configuração do Hugging Face Space no topo. Ao mudar um, mude o outro. -->
 
 # Reconhecimento do Alfabeto Manual de Libras em Tempo Real 
 
@@ -9,9 +9,9 @@
 
 | | |
 | :--- | :--- |
-| 🎓 **TCC completo (PDF)** | [TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf](../TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf) |
-| 🖥️ **Apresentação da defesa** | [PowerPoint (.pptx)](../Apresentacao_TCC_Rubens_Mota_Libras_2026.pptx) · [PDF](../Apresentacao_TCC_Rubens_Mota_Libras_2026.pdf) |
-| 🎬 **Vídeo de demonstração** | [demonstracao_app.mp4](../demonstracao_app.mp4) (1 min 58 s, velocidade normal) |
+| 🎓 **TCC completo (PDF)** | [TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf](../tcc-docs/TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf) |
+| 🖥️ **Apresentação da defesa** | [PowerPoint (.pptx)](../tcc-docs/Apresentacao_TCC_Rubens_Mota_Libras_2026.pptx) · [PDF](../tcc-docs/Apresentacao_TCC_Rubens_Mota_Libras_2026.pdf) |
+| 🎬 **Vídeo de demonstração** | [demonstracao_app.mp4](../tcc-docs/demonstracao_app.mp4) (2 min, velocidade normal) |
 | 🌐 **Testar no navegador** | <https://rubensmota13-librasmediapipe.static.hf.space> |
 
 ---
@@ -19,8 +19,6 @@
 ## 🎬 Demonstração
 
 O vídeo completo, em velocidade normal, mostra o aplicativo desktop com o modelo `.task` escrevendo as frases "oi", "tudo bem", "eu amo você" e "bom dia", com o histórico de frases, o corretor automático e a voz. No fim, as letras F e T são testadas trocando de modelo (tecla M).
-
-[![Vídeo de demonstração do aplicativo](demonstracao_capa.jpg)](../demonstracao_app.mp4)
 
 
 https://github.com/user-attachments/assets/4f34362c-51cf-4ace-a8a1-a149486eb0b5
@@ -155,12 +153,13 @@ RF, SVM e SNN são treinados por [`src/treino/treinar_modelos.py`](../src/treino
 
 ```
 LibrasMediaPipe/
-├── TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf  # Texto completo do TCC
-├── Apresentacao_TCC_Rubens_Mota_Libras_2026.pptx  # Slides da defesa (PowerPoint)
-├── Apresentacao_TCC_Rubens_Mota_Libras_2026.pdf   # Os mesmos slides em PDF
-├── demonstracao_app.mp4                # Vídeo de demonstração do app (velocidade normal)
-├── README.md                           # README curto, com o cabeçalho que configura o Space do Hugging Face
-├── .github/README.md                   # Este arquivo (o README que o GitHub mostra)
+├── tcc-docs/                           # Tudo o que foi entregue no TCC
+│   ├── TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf  # Texto completo do TCC
+│   ├── Apresentacao_TCC_Rubens_Mota_Libras_2026.pptx  # Slides da defesa (PowerPoint)
+│   ├── Apresentacao_TCC_Rubens_Mota_Libras_2026.pdf   # Os mesmos slides em PDF
+│   └── demonstracao_app.mp4            # Vídeo de demonstração do app (velocidade normal)
+├── README.md                           # Mesmo texto deste README, com o cabeçalho que configura o Space do Hugging Face
+├── .github/README.md                   # O README que o GitHub mostra
 ├── GEMINI.md                           # Diretrizes do projeto para o assistente Gemini
 ├── requirements.txt                    # Todas as dependências Python do projeto
 ├── .gitattributes                      # Coloca o .task no Git LFS
@@ -401,7 +400,7 @@ As ideias abaixo vieram do próprio TCC e da banca na defesa (4/12/2026). Elas *
 
 ## 📚 Documentação Técnica Completa
 
-O texto completo do TCC está na raiz do repositório ([PDF](../TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf)). A pasta `docs/` guarda as notas técnicas escritas durante o projeto:
+O texto completo do TCC está na pasta `tcc-docs/` ([PDF](../tcc-docs/TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf)). A pasta `docs/` guarda as notas técnicas escritas durante o projeto:
 
 * 📖 **[Índice da documentação técnica](../docs/README.md)**
 * 🔬 **[Metodologia e limitações da avaliação](../docs/avaliacao/metodologia-e-limitacoes.md)**
@@ -414,7 +413,7 @@ O texto completo do TCC está na raiz do repositório ([PDF](../TCC_Rubens_Mota_
 ## 👨‍💻 Autoria e Informações Acadêmicas
 
 * **Curso:** Bacharelado em Ciência de Dados e Inteligência Artificial
-* **Título:** Reconhecimento do Alfabeto Manual de Libras em Tempo Real com MediaPipe e Aprendizado por Transferência ([PDF](../TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf))
+* **Título:** Reconhecimento do Alfabeto Manual de Libras em Tempo Real com MediaPipe e Aprendizado por Transferência ([PDF](../tcc-docs/TCC_Rubens_Mota_Reconhecimento_Alfabeto_Libras_2026.pdf))
 * **Instituição:** Universidade de Sorocaba (UNISO), 2026
 * **Orientador:** Prof. Dr. Denicezar Angelo Baldo
 * **Autor:** Rubens Gustavo Vieira Mota
