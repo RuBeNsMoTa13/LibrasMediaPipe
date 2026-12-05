@@ -21,7 +21,9 @@
 O vídeo completo, em velocidade normal, mostra o aplicativo desktop com o modelo `.task` escrevendo as frases "oi", "tudo bem", "eu amo você" e "bom dia", com o histórico de frases, o corretor automático e a voz. No fim, as letras F e T são testadas trocando de modelo (tecla M).
 
 
-https://github.com/user-attachments/assets/4f34362c-51cf-4ace-a8a1-a149486eb0b5
+https://github.com/user-attachments/assets/acc7bd5b-8bb9-4b9a-83e0-a6480771c050
+
+
 
 
 ---
